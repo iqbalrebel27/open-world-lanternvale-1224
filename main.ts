@@ -1,4 +1,5 @@
-// LANTERNVALE — hand-in program (Node 22, standard library only).
+// LANTERNVALE — turn the whole valley through four seasons.
+// Hand-in program (Node 22, standard library only).
 // The game is game/ (one static file a desktop browser loads offline),
 // and this program copies game/ and screenshots/ to /output and writes
 // /output/dossier.json with the kit's vendored buildDossier, exactly as

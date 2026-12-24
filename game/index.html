@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LANTERNVALE — relight the valley, one delivery at a time</title>
+<title>LANTERNVALE — turn the whole valley through four seasons</title>
 <style>
   html,body{margin:0;padding:0;background:#2e4a3a;height:100%;overflow:hidden}
   body{display:flex;align-items:center;justify-content:center}
@@ -16,14 +16,16 @@
 <script>
 'use strict';
 /* =====================================================================
-   LANTERNVALE — relight the valley, one delivery at a time.
+   LANTERNVALE — turn the whole valley through four seasons: freeze
+   the river into a road, bloom the orchards, ride the harvest carts.
    6 districts, 18 landmarks, 36 lanterns, 48 deliveries,
-   24 villagers, 60 post stamps. Every number above is the length of a
-   real array below (DISTRICTS, LANDMARKS, LANTERNS, DELIVERIES,
-   VILLAGERS, STAMPS) and every system is playable: walk or ride the
-   lantern scooter across one 3600x2400 valley, follow the dashed route
-   from sender to recipient, and relight the 36 road lanterns you pass
-   to push back the dawn meter. Desktop Chrome, keyboard + mouse,
+   24 villagers, 4 seasons (plus 60 post stamps). Every number above
+   is the length of a real array below (DISTRICTS, LANDMARKS,
+   LANTERNS, DELIVERIES, VILLAGERS, SEASONS, STAMPS). Press Q to turn
+   the season — winter ice is a road, spring rafts cross the river,
+   summer is festival confetti and fireflies, autumn harvest carts
+   carry you faster — while you relight 36 lanterns and run the post
+   across one 3600x2400 valley. Desktop Chrome, keyboard + mouse,
    fully offline — no network requests, everything drawn in code.
    ===================================================================== */
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -45,6 +47,48 @@ const DISTRICTS=[
  {name:'Emberfield',    x:2400, y:1200, base:'#f0b26b', patch:'#f5c384', accent:'#c96f2e', roof:'#96502a'},
 ];
 const districtAt=(x,y)=>DISTRICTS[clamp(Math.floor(y/1200),0,1)*3+clamp(Math.floor(x/1200),0,2)];
+
+/* ---------------- THE SEASON TURN: 4 seasons, one key (Q) ----------- */
+/* Turning the season rewrites the valley, not just its palette:
+   spring flower rafts cross the river, summer fills the market with
+   festival confetti + fireflies + a drifting balloon, autumn harvest
+   carts roll the roads and carry you faster, winter freezes river and
+   lake into ice roads you can ride. Delivery pay carries a season
+   bonus, and finishing a delivery in a season earns its season stamp. */
+const SEASONS=[
+ {name:'SPRING',icon:'✿',color:'#ef6f9c',dark:'#b83a68',bonus:1.25,
+  banner:'the orchards bloom — flower rafts cross the river',
+  ground:['#7fbc72','#a9dd7e','#f4b8c9','#8fd0c0','#f2cf8a','#edb26e'],
+  patch:['#93c987','#bde891','#f8ccd9','#a5dcd0','#f7dd9f','#f4c384'],
+  water:'#63c7dc',water2:'#93e0ee',tree:'#f2a7c3',tree2:'#e88bb0',pine:'#35805e'},
+ {name:'SUMMER',icon:'☀',color:'#ffb703',dark:'#b97d00',bonus:1.25,
+  banner:'festival season — confetti, fireflies, balloon weather',
+  ground:['#69ad63','#97cf6d','#efaebf','#7fc9ba','#f6cf7d','#f0aa5e'],
+  patch:['#7dbc74','#aede82','#f6c3d2','#94d6c8','#f9dd94','#f5bd7a'],
+  water:'#4fbcd6',water2:'#7fd4e8',tree:'#3f8f5f',tree2:'#2d7a4c',pine:'#256b4a'},
+ {name:'AUTUMN',icon:'🍂',color:'#e07a2f',dark:'#9c4f14',bonus:1.25,
+  banner:'harvest carts roll — hop alongside for a speed boost',
+  ground:['#a8a95e','#c9b96a','#e0a184','#a9b07a','#eebd72','#e09a4e'],
+  patch:['#bab96e','#d8ca7e','#eab295','#bcc48c','#f2cc85','#eaa95e'],
+  water:'#6aa8c4',water2:'#93c2d8',tree:'#e07a2f',tree2:'#c2541e',pine:'#4a6b4a'},
+ {name:'WINTER',icon:'❄',color:'#5aa7d6',dark:'#2f6d99',bonus:1.5,
+  banner:'the river is a road now — ride the ice, +50% pay',
+  ground:['#cfe0e4','#e2ecdd','#e8dde2','#d3e6e2','#e9e0c8','#e6d9c4'],
+  patch:['#ddeaf0','#eef4e8','#f2e8ee','#e0efec','#f2ead2','#efe2cc'],
+  water:'#cfeaf5',water2:'#eaf7fc',tree:'#b9cdd6',tree2:'#9fb8c4',pine:'#3f6b5e'},
+];
+const SEASON_LINES=[ // what villagers say, per season (speech bubbles)
+ ['The orchards exploded pink overnight!','Petal rain again — mind the cake boxes.','The flower raft is crossing today.','Spring pay is +25%, courier!'],
+ ['Festival confetti in my soup again.','Fireflies over the lake tonight!','The balloon drifted over the market.','Straw hats out, summer is here.'],
+ ['Harvest carts are rolling — hop on!','Pumpkins as far as the eye can see.','Leaves in the postbox, every morning.','Autumn pay is +25%, courier!'],
+ ['The river is a road now!','Scarf weather. Mind the ice, Pell.','Skated to the market this morning.','Winter pay is +50% — ride the ice!'],
+];
+/* 4 season shrines: stone dials where E also turns the season */
+const SHRINES=[{x:980,y:820},{x:2620,y:880},{x:1180,y:2020},{x:2920,y:1780}];
+/* spring flower rafts: walkable river crossings, spring only */
+const RAFTS=[{y:880},{y:1560}];
+/* autumn harvest carts rolling the roads (speed boost alongside) */
+const CARTS=[{road:0,t:0.18,speed:0.011},{road:2,t:0.55,speed:0.009},{road:0,t:0.78,speed:0.013}];
 
 /* ---------------- river, lake, bridges ------------------------------ */
 const riverX=y=>1700+300*Math.sin(y/520+0.4);
@@ -180,7 +224,12 @@ const G={
   camX:0,camY:0,coins:0,done:0,questIdx:0,stage:'pickup',lit:new Set(),
   day:1,timeMin:7*60,toast:'',toastT:0,waypoint:null,mapOpen:false,helpOpen:false,
   muted:false,particles:[],floats:[],trail:[],animT:0,stepT:0,prevStamps:0,camOffX:0,camOffY:0,
+  season:0,seasonTurns:0,seasonStamps:new Set(),wheelT:0,seasonBannerT:0,
+  split:false,ambient:[],balloon:{x:1500,y:1500},cartBoost:false,onIce:false,
+  forceBubbles:false,
 };
+let CUR_SEASON=0; // render-time season (cover shot renders two at once)
+const season=()=>SEASONS[G.season];
 const litCount=()=>G.lit.size;
 const stampCount=()=>Math.min(60,G.done+Math.floor(litCount()/3));
 const quest=()=>DELIVERIES[Math.min(G.questIdx,DELIVERIES.length-1)];
@@ -197,11 +246,14 @@ function floatText(x,y,text,color){G.floats.push({x,y,text,color:color||'#fff',l
 const SAVE_KEY='lanternvale-save-v1';
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({
   px:G.px,py:G.py,sx:G.scooter.x,sy:G.scooter.y,coins:G.coins,done:G.done,
-  questIdx:G.questIdx,stage:G.stage,lit:[...G.lit],day:G.day,timeMin:G.timeMin}));}catch(e){}}
+  questIdx:G.questIdx,stage:G.stage,lit:[...G.lit],day:G.day,timeMin:G.timeMin,
+  season:G.season,seasonTurns:G.seasonTurns,seasonStamps:[...G.seasonStamps]}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;
   Object.assign(G,{px:s.px,py:s.py,coins:s.coins,done:s.done,questIdx:s.questIdx,
-    stage:s.stage,day:s.day,timeMin:s.timeMin});
-  G.scooter.x=s.sx;G.scooter.y=s.sy;G.lit=new Set(s.lit);G.prevStamps=stampCount();}catch(e){}}
+    stage:s.stage,day:s.day,timeMin:s.timeMin,
+    season:clamp(s.season|0,0,3),seasonTurns:s.seasonTurns|0});
+  G.scooter.x=s.sx;G.scooter.y=s.sy;G.lit=new Set(s.lit);
+  G.seasonStamps=new Set(s.seasonStamps||[]);G.prevStamps=stampCount();}catch(e){}}
 
 /* ---------------- deterministic screenshot staging (?shot=...) ------ */
 const params=new URLSearchParams(location.search);
@@ -219,37 +271,58 @@ function stageShot(name){
     if(i<0)i=DELIVERIES.findIndex(d=>d.recipient===ri);
     return Math.max(0,i);
   };
-  if(name==='cover'){           // dawn on the great bridge, cake for Mira at the Clock Tower
+  const seedAmbient=(n,seasonIdx,x0,x1,y0,y1)=>{
+    const r=mulberry32(777+seasonIdx*13);
+    for(let i=0;i<n;i++)G.ambient.push({x:x0+r()*(x1-x0),y:y0+r()*(y1-y0),
+      vx:(r()-0.5)*36,vy:26+r()*46,ph:r()*6.28,s:seasonIdx,r:2.6+r()*3.4});
+  };
+  if(name==='cover'){           // THE TURN: valley split winter|spring on the great bridge
+    G.season=0;G.split=true;G.wheelT=2.2;G.seasonBannerT=3;
+    G.seasonStamps=new Set([0,3]);G.seasonTurns=7;
     G.px=riverX(1200)+6;G.py=1188;G.face='right';G.riding=false;
-    G.scooter={x:G.px-96,y:1256,angle:-0.12};G.camOffX=120;G.camOffY=-70;
+    G.scooter={x:G.px-118,y:1268,angle:-0.12};G.camOffX=120;G.camOffY=-188;
     lightNearest(G.px,G.py,17,true);
     G.done=17;G.questIdx=findJob('Mira','Cake Box');G.stage='deliver';
     G.coins=164;G.day=3;G.timeMin=6*60+42;
+    seedAmbient(90,3,G.px-560,G.px-8,G.py-430,G.py+300);   // snow, winter half
+    seedAmbient(80,0,G.px+8,G.px+620,G.py-430,G.py+300);   // petals, spring half
     LANTERNS.filter(l=>G.lit.has(l.id)&&dist(l.x,l.y,G.px,G.py)<520)
       .forEach(l=>burst(l.x,l.y-46,['#ffd166','#fff3b0','#ffb703'],7,26,26));
-  }else if(name==='market'){    // handing a cake box over at the Floating Market
-    G.px=545;G.py=1755;G.face='right';G.riding=false;G.camOffY=-70;
-    G.scooter={x:765,y:1525,angle:0.4};
+  }else if(name==='market'){    // SUMMER festival at the Grand Bazaar: confetti storm
+    G.season=1;G.forceBubbles=true;G.seasonStamps=new Set([0,1,3]);G.seasonTurns=11;
+    G.px=1746;G.py=1906;G.face='right';G.riding=false;G.camOffY=-70;
+    G.scooter={x:1470,y:1990,angle:0.4};
+    G.balloon={x:2010,y:1690};
+    // festival crowd: villagers gathered at the bazaar (staged homes)
+    [['Marta',1868,1872],['Anton',1608,1866],['Yuki',1972,1968],
+     ['Boris',1548,1988],['Ines',1888,2010],['Tomas',1664,2036]].forEach(([n,x,y])=>{
+      const v=VILLAGERS.find(v=>v.name===n);if(v){v.hx=x;v.hy=y;v.orbit=16;}});
     lightNearest(G.px,G.py,24,false);
-    G.done=26;G.questIdx=findJob('Sana','Cake Box');G.stage='deliver';
+    G.done=26;G.questIdx=findJob('Marta','Cake Box');G.stage='deliver';
     G.coins=268;G.day=3;G.timeMin=11*60+20;
-    burst(G.px+52,G.py-58,['#ef476f','#ffd166','#06d6a0','#118ab2','#f78c6b'],42,150,120);
-    floatText(G.px+165,G.py-150,'+18 coins','#ffe45e');
-    floatText(G.px+165,G.py-118,'delivered!','#ffffff');
-  }else if(name==='ride'){      // scooter run down the Pinewhisper road, light trail behind
-    G.px=790;G.py=640;G.face='right';G.riding=true;
-    G.scooter={x:G.px,y:G.py,angle:0.06};
-    lightNearest(G.px,G.py,9,false);
-    G.done=6;G.questIdx=DELIVERIES.findIndex(d=>d.sender===7&&d.kind===0);G.stage='pickup';G.camOffX=90;
-    G.coins=61;G.day=2;G.timeMin=8*60+15;
-    for(let i=0;i<26;i++)G.trail.push({x:G.px-30-i*13,y:G.py+16+Math.sin(i*0.7)*7,life:1-i/30});
-    burst(G.px-34,G.py+10,['#ffd166','#fff3b0'],16,60,20);
-  }else if(name==='map'){       // the full valley map, seed sack bound for the Balloon Dock
+    const cols=['#ef476f','#ffd166','#06d6a0','#118ab2','#f78c6b','#c77dff'];
+    for(let i=0;i<7;i++)burst(G.px-330+i*112,G.py-300+(i%3)*66,cols,34,190,150);
+    burst(G.px+70,G.py-70,cols,46,170,140);
+    floatText(G.px+196,G.py-196,'+36 coins · festival +25%','#ffe45e');
+    floatText(G.px+196,G.py-162,'delivered!','#ffffff');
+    seedAmbient(46,1,G.px-520,G.px+560,G.py-430,G.py+280);
+  }else if(name==='ride'){      // WINTER: scooter on the frozen river — the river is a road
+    G.season=3;G.seasonStamps=new Set([0,1,3]);G.seasonTurns=9;G.onIce=true;
+    G.px=riverX(900)+10;G.py=900;G.face='right';G.riding=true;
+    G.scooter={x:G.px,y:G.py,angle:0.06};G.camOffX=60;G.camOffY=-60;
+    lightNearest(G.px,G.py,12,false);
+    G.done=21;G.questIdx=findJob('Felix','Letter');G.stage='deliver';
+    G.coins=214;G.day=4;G.timeMin=9*60+10;
+    for(let i=0;i<30;i++)G.trail.push({x:G.px-30-i*14,y:G.py+18+Math.sin(i*0.7)*8,life:1-i/34});
+    burst(G.px-40,G.py+12,['#ffffff','#cfeaf5','#ffd166'],22,80,30);
+    seedAmbient(110,3,G.px-560,G.px+620,G.py-440,G.py+320);
+  }else if(name==='map'){       // AUTUMN valley map: four-season quadrants + legend
+    G.season=2;G.seasonStamps=new Set([0,1,2,3]);G.seasonTurns=14;
     G.px=2900;G.py=770;G.face='left';G.riding=false;G.mapOpen=true;
     G.scooter={x:2820,y:830,angle:0.2};
     lightNearest(G.px,G.py,29,false);
     G.done=38;G.questIdx=findJob('Juno','Seed Sack');G.stage='deliver';
-    G.coins=391;G.day=4;G.timeMin=17*60+5;
+    G.coins=391;G.day=5;G.timeMin=16*60+20;
   }
   G.prevStamps=stampCount();
   G.camX=clamp(G.px-PANEL_X/2+G.camOffX,0,WORLD_W-PANEL_X);
@@ -279,9 +352,20 @@ function shadow(x,y,rx){ell(x,y,rx,rx*0.32,'rgba(58,42,26,0.22)');}
 
 /* ================= ground, water, roads ============================ */
 function drawGround(){
-  DISTRICTS.forEach(d=>{
-    ctx.fillStyle=d.base;ctx.fillRect(d.x,d.y,1200,1200);
-    ctx.fillStyle=d.patch;
+  if(G.split){ // cover moment: winter half | spring half, seam at Pell
+    ctx.save();ctx.beginPath();ctx.rect(G.camX-200,G.camY-320,G.px-(G.camX-200),VH+640);ctx.clip();
+    CUR_SEASON=3;drawGroundRaw();ctx.restore();
+    ctx.save();ctx.beginPath();ctx.rect(G.px,G.camY-320,PANEL_X+400,VH+640);ctx.clip();
+    CUR_SEASON=0;drawGroundRaw();ctx.restore();
+    CUR_SEASON=G.season;return;
+  }
+  CUR_SEASON=G.season;drawGroundRaw();
+}
+function drawGroundRaw(){
+  const S=SEASONS[CUR_SEASON];
+  DISTRICTS.forEach((d,di)=>{
+    ctx.fillStyle=S.ground[di];ctx.fillRect(d.x,d.y,1200,1200);
+    ctx.fillStyle=S.patch[di];
     for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2===0)ctx.fillRect(d.x+i*300,d.y+j*300,300,300);
     ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=3;ctx.setLineDash([14,10]);
     ctx.strokeRect(d.x+3,d.y+3,1194,1194);ctx.setLineDash([]);
@@ -291,20 +375,45 @@ function drawGround(){
   for(let x=2480;x<3560;x+=44){ctx.beginPath();ctx.moveTo(x,1260);ctx.lineTo(x-60,1760);ctx.stroke();}
   ctx.strokeStyle='rgba(90,150,70,0.30)';
   for(let x=1260;x<1900;x+=44){ctx.beginPath();ctx.moveTo(x,80);ctx.lineTo(x-40,520);ctx.stroke();}
-  // lake + river
-  ell(LAKE.x,LAKE.y,LAKE.rx+16,LAKE.ry+16,'#e6d29a');
-  ell(LAKE.x,LAKE.y,LAKE.rx,LAKE.ry,'#6ec6d8');
-  ell(LAKE.x-60,LAKE.y-40,LAKE.rx*0.72,LAKE.ry*0.7,'#8fd8e8');
-  LILIES.forEach(p=>{if(onBoardwalk(p.x,p.y))return;
+  // lake + river (winter: ice — a road you can ride)
+  const winter=CUR_SEASON===3;
+  ell(LAKE.x,LAKE.y,LAKE.rx+16,LAKE.ry+16,winter?'#eef4f6':'#e6d29a');
+  ell(LAKE.x,LAKE.y,LAKE.rx,LAKE.ry,S.water);
+  ell(LAKE.x-60,LAKE.y-40,LAKE.rx*0.72,LAKE.ry*0.7,S.water2);
+  if(winter){ // ice cracks + skate loops on the lake
+    ctx.strokeStyle='rgba(120,175,205,0.65)';ctx.lineWidth=2.6;
+    for(let i=0;i<9;i++){const a=i*2.39,cx=LAKE.x+Math.cos(a)*LAKE.rx*0.55,cy=LAKE.y+Math.sin(a)*LAKE.ry*0.55;
+      ctx.beginPath();ctx.moveTo(cx-46,cy);ctx.lineTo(cx-8,cy+12);ctx.lineTo(cx+30,cy-8);ctx.lineTo(cx+58,cy+10);ctx.stroke();}
+    ctx.strokeStyle='rgba(255,255,255,0.8)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(LAKE.x-90,LAKE.y+40,150,64,0.2,0,6.29);ctx.stroke();
+  }else LILIES.forEach(p=>{if(onBoardwalk(p.x,p.y))return;
     ell(p.x,p.y,p.s,p.s*0.62,'#5da86e');ell(p.x-p.s*0.25,p.y-p.s*0.14,p.s*0.55,p.s*0.34,'#74bd84');
     if(p.flower)circ(p.x+p.s*0.3,p.y-2,4.4,'#ef6f9c');});
   const riverPath=w=>{ctx.beginPath();for(let y=-40;y<=WORLD_H+40;y+=40){
     const x=riverX(y);y===-40?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke();};
-  ctx.strokeStyle='#e6d29a';riverPath(168);
-  ctx.strokeStyle='#6ec6d8';riverPath(148);
-  ctx.strokeStyle='#8fd8e8';riverPath(104);
-  ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.setLineDash([26,34]);ctx.lineDashOffset=-G.animT*46;riverPath(5);
-  ctx.setLineDash([]);
+  ctx.strokeStyle=winter?'#eef4f6':'#e6d29a';riverPath(168);
+  ctx.strokeStyle=S.water;riverPath(148);
+  ctx.strokeStyle=S.water2;riverPath(104);
+  if(winter){ // centre ice lane + cracks: this river is a road
+    ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.setLineDash([30,26]);riverPath(7);ctx.setLineDash([]);
+    ctx.strokeStyle='rgba(120,175,205,0.6)';ctx.lineWidth=2.4;
+    for(let y=120;y<WORLD_H;y+=210){const x=riverX(y);
+      ctx.beginPath();ctx.moveTo(x-58,y);ctx.lineTo(x-14,y+22);ctx.lineTo(x+26,y+4);ctx.lineTo(x+60,y+30);ctx.stroke();}
+  }else{
+    ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.setLineDash([26,34]);ctx.lineDashOffset=-G.animT*46;riverPath(5);
+    ctx.setLineDash([]);
+  }
+  if(CUR_SEASON===0)RAFTS.forEach(r=>{ // spring flower rafts crossing the river
+    const bx=riverX(r.y);
+    shadow(bx,r.y+30,120);
+    ctx.fillStyle='#a9743f';rr(bx-118,r.y-30,236,60,12);ctx.fill();
+    ctx.strokeStyle='rgba(110,69,37,0.6)';ctx.lineWidth=3;
+    for(let x=bx-100;x<bx+110;x+=28){ctx.beginPath();ctx.moveTo(x,r.y-30);ctx.lineTo(x,r.y+30);ctx.stroke();}
+    for(let i=0;i<16;i++){const fx=bx-104+i*14,fy=r.y-24+(i%2)*44;
+      circ(fx,fy,6,['#ef6f9c','#ffd166','#ffffff','#c77dff'][i%4]);circ(fx,fy,2.4,'#ffb703');}
+    line(bx-118,r.y-38,bx+118,r.y-38,'#8a5a3b',4);
+    poly([[bx,r.y-38],[bx+30,r.y-30],[bx,r.y-22]],'#ef6f9c');
+  });
   // roads
   ROADS.forEach(road=>{
     const path=w=>{ctx.beginPath();road.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
@@ -329,21 +438,122 @@ function drawGround(){
   ctx.fillStyle='#b07a45';rr(452,1500,216,290,8);ctx.fill();
   ctx.strokeStyle='rgba(110,69,37,0.55)';ctx.lineWidth=3;
   for(let y=1516;y<1790;y+=24){ctx.beginPath();ctx.moveTo(452,y);ctx.lineTo(668,y);ctx.stroke();}
+  drawSeasonProps();
+}
+/* season set-dressing that proves the mechanic in frame */
+function roadPoint(road,t){
+  const line=ROADS[road];let total=0;const seg=[];
+  for(let i=0;i<line.length-1;i++){const L=dist(line[i][0],line[i][1],line[i+1][0],line[i+1][1]);seg.push(L);total+=L;}
+  let d=total*((t%1)+1)%1,i=0;
+  while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++;}
+  const a=line[i],b=line[i+1],f=seg[i]?d/seg[i]:0;
+  return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,ang:Math.atan2(b[1]-a[1],b[0]-a[0])};
+}
+function drawSeasonProps(){
+  const t=G.animT;
+  // 4 season shrines: stone dials, current season lit
+  SHRINES.forEach(sh=>{
+    shadow(sh.x,sh.y+8,52);
+    ell(sh.x,sh.y,54,26,'#cfc4ae');ell(sh.x,sh.y-4,46,21,'#e6dcc4');
+    SEASONS.forEach((s,i)=>{
+      const a=-Math.PI/2+i*Math.PI/2;
+      const gx=sh.x+Math.cos(a)*32,gy=sh.y-4+Math.sin(a)*14;
+      circ(gx,gy,i===CUR_SEASON?11:8,i===CUR_SEASON?s.color:'#b8ab90');
+      ctx.fillStyle='#fff';ctx.font='700 11px Verdana';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(s.icon,gx,gy+1);
+    });
+    line(sh.x,sh.y-4,sh.x+Math.cos(-Math.PI/2+CUR_SEASON*Math.PI/2)*26,
+         sh.y-4+Math.sin(-Math.PI/2+CUR_SEASON*Math.PI/2)*11,'#8a3b2e',4);
+    circ(sh.x,sh.y-4,6,'#ffd166');
+  });
+  if(CUR_SEASON===1){ // SUMMER: festival bunting over Marigold Market + balloon
+    const cols=['#ef476f','#ffd166','#06d6a0','#118ab2','#f78c6b','#c77dff'];
+    [[1420,1620,2060,1620],[1420,1760,2060,1760],[1500,1960,2000,1960],
+     [1460,1620,1460,2040],[2040,1620,2040,2040]].forEach(([x1,y1,x2,y2],si)=>{
+      ctx.strokeStyle='rgba(90,60,30,0.75)';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(x1,y1);
+      ctx.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+54,x2,y2);ctx.stroke();
+      for(let i=1;i<14;i++){const f=i/14;
+        const bx=(1-f)*(1-f)*x1+2*(1-f)*f*(x1+x2)/2+f*f*x2;
+        const by=(1-f)*(1-f)*y1+2*(1-f)*f*((y1+y2)/2+54)+f*f*y2;
+        poly([[bx-11,by],[bx+11,by],[bx,by+24]],cols[(i+si)%6]);}
+    });
+    // drifting festival balloon (shadow + basket + stripes)
+    const bx=G.balloon.x,by=G.balloon.y+Math.sin(t*0.7)*8;
+    ell(bx+26,by+238,52,15,'rgba(58,42,26,0.20)');
+    const stripes=['#ef476f','#ffd166','#06d6a0','#118ab2','#f78c6b'];
+    ctx.save();ctx.beginPath();ctx.ellipse(bx,by,58,66,0,0,6.29);ctx.clip();
+    stripes.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(bx-58+i*23.2,by-66,23.2,132);});
+    ctx.restore();
+    ctx.beginPath();ctx.ellipse(bx,by,58,66,0,0,6.29);
+    ctx.strokeStyle='rgba(58,42,26,0.5)';ctx.lineWidth=3;ctx.stroke();
+    line(bx-20,by+58,bx-15,by+88,'#5b4232',3.4);line(bx+20,by+58,bx+15,by+88,'#5b4232',3.4);
+    ctx.fillStyle='#a9743f';rr(bx-19,by+88,38,28,5);ctx.fill();
+    ctx.strokeStyle='rgba(58,42,26,0.5)';ctx.stroke();
+    circ(bx,by+84,9,'#e8833a');poly([[bx-8,by+78],[bx-6,by+64],[bx+1,by+74]],'#d96f26');
+    poly([[bx+8,by+78],[bx+6,by+64],[bx-1,by+74]],'#d96f26');
+  }
+  if(CUR_SEASON===2){ // AUTUMN: pumpkins + hay bales + rolling harvest carts
+    const r=mulberry32(4242);
+    for(let i=0;i<46;i++){
+      const x=1260+r()*2240,y=1280+r()*1040;
+      if(Math.abs(x-riverX(y))<110)continue;
+      if(i%3===0){ell(x,y,24,15,'#e9c46a');ctx.strokeStyle='#d9a441';ctx.lineWidth=2.6;ctx.stroke();
+        ctx.beginPath();ctx.ellipse(x,y,13,8,0,0,6.29);ctx.stroke();}
+      else{circ(x,y,13,'#e07a2f');ell(x-5,y,6,12,'#c95f1c');ell(x+5,y,6,12,'#eda04e');
+        ctx.fillStyle='#5b7a3a';ctx.fillRect(x-2.4,y-17,4.8,7);}
+    }
+    CARTS.forEach(c=>{
+      const p=roadPoint(c.road,c.t);
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(clamp(p.ang,-0.5,0.5)*0.6);
+      shadow(0,8,58);
+      circ(-34,4,17,'#5b4232');circ(-34,4,8,'#c9a86a');
+      circ(36,4,17,'#5b4232');circ(36,4,8,'#c9a86a');
+      ctx.fillStyle='#a9743f';rr(-56,-30,112,34,6);ctx.fill();
+      ctx.strokeStyle='rgba(58,42,26,0.55)';ctx.lineWidth=3;ctx.stroke();
+      [-38,-12,14,38].forEach((dx,i)=>{circ(dx,-38,16,i%2?'#e07a2f':'#eda04e');
+        ctx.fillStyle='#5b7a3a';ctx.fillRect(dx-2,-58,4.4,8);});
+      ell(0,-52,26,13,'#e9c46a');
+      ctx.restore();
+    });
+  }
+  if(CUR_SEASON===0){ // SPRING: blossom drifts under the orchards
+    const r=mulberry32(9911);
+    for(let i=0;i<60;i++){
+      const x=1240+r()*2260,y=90+r()*1060;
+      if(Math.abs(x-riverX(y))<100)continue;
+      ell(x,y,26+r()*30,10+r()*8,'rgba(242,167,195,0.5)');
+    }
+  }
 }
 
 /* ================= decor, houses, lanterns ========================= */
 function drawDecor(it){
   const{x,y,s,v}=it;ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const S=SEASONS[CUR_SEASON];
   if(it.kind==='pine'){
     shadow(0,4,26);ctx.fillStyle='#7a4a2a';ctx.fillRect(-4,-16,8,20);
-    poly([[-30,2],[30,2],[0,-52]],'#2d6a4f');poly([[-23,-26],[23,-26],[0,-72]],'#35805e');
-    poly([[-15,-50],[15,-50],[0,-90]],'#40916c');
+    poly([[-30,2],[30,2],[0,-52]],S.pine);poly([[-23,-26],[23,-26],[0,-72]],S.pine);
+    poly([[-15,-50],[15,-50],[0,-90]],S.pine);
+    if(CUR_SEASON===3){ // snow load on every tier
+      poly([[-20,-34],[20,-34],[0,-52]],'#ffffff');poly([[-14,-60],[14,-60],[0,-72]],'#ffffff');
+      poly([[-9,-80],[9,-80],[0,-90]],'#ffffff');}
+    if(CUR_SEASON===1&&v>0.55){circ(-12,-40,3.6,'#ffe45e');circ(10,-58,3.6,'#ffe45e');}
   }else if(it.kind==='tree'){
     shadow(0,4,30);ctx.fillStyle='#7a4a2a';ctx.fillRect(-5,-26,10,30);
-    const greens=['#4c9560','#5da86e','#3f8f5f'];
-    circ(-20,-42,24,greens[0]);circ(20,-42,24,greens[1]);circ(0,-66,30,greens[2]);
-    circ(-8,-74,7,'rgba(255,255,255,0.25)');
-    if(v>0.6){circ(-16,-52,4,'#ef476f');circ(14,-62,4,'#ffd166');circ(2,-40,4,'#ef476f');}
+    if(CUR_SEASON===3){ // bare winter branches + snow
+      ctx.strokeStyle='#5b4232';ctx.lineWidth=5;ctx.lineCap='round';
+      [[-26,-58],[-8,-76],[14,-72],[28,-52],[0,-88]].forEach(p=>{
+        ctx.beginPath();ctx.moveTo(0,-30);ctx.quadraticCurveTo(p[0]*0.5,-52,p[0],p[1]);ctx.stroke();});
+      circ(-16,-62,9,'#ffffff');circ(12,-76,10,'#ffffff');circ(24,-54,7,'#ffffff');
+    }else{
+      circ(-20,-42,24,S.tree2);circ(20,-42,24,S.tree);circ(0,-66,30,S.tree);
+      circ(-8,-74,7,'rgba(255,255,255,0.35)');
+      if(CUR_SEASON===0){ // spring blossom
+        [[-24,-52],[16,-66],[2,-44],[-6,-80],[24,-40]].forEach(p=>circ(p[0],p[1],5.4,'#fff0f5'));}
+      else if(CUR_SEASON===2){circ(-16,-52,4.6,'#c2541e');circ(14,-62,4.6,'#e9c46a');circ(2,-40,4.6,'#e07a2f');}
+      else if(v>0.6){circ(-16,-52,4,'#ef476f');circ(14,-62,4,'#ffd166');circ(2,-40,4,'#ef476f');}
+    }
   }else if(it.kind==='rose'){
     shadow(0,3,24);circ(-14,-12,17,'#4c9560');circ(14,-12,17,'#5da86e');circ(0,-24,19,'#3f8f5f');
     [[-14,-20],[8,-30],[16,-10],[-4,-12],[0,-34]].forEach(p=>circ(p[0],p[1],5,'#ef6f9c'));
@@ -380,6 +590,8 @@ function drawHouse(h){
   ctx.fillStyle='#fff6e3';rr(x-46,y-34,92,72,6);ctx.fill();
   ctx.strokeStyle='rgba(58,42,26,0.4)';ctx.lineWidth=3;ctx.stroke();
   poly([[-56,-30],[56,-30],[34,-72],[-34,-72]].map(p=>[x+p[0],y+p[1]]),h.d.roof,'rgba(58,42,26,0.45)');
+  if(CUR_SEASON===3)poly([[-52,-36],[52,-36],[34,-70],[-34,-70]].map(p=>[x+p[0],y+p[1]]),'#ffffff');
+  if(CUR_SEASON===0){circ(x-40,y-40,6,'#f2a7c3');circ(x+42,y-42,6,'#f2a7c3');circ(x,y-74,6,'#fff0f5');}
   ctx.fillStyle='#8a5a3b';rr(x-11,y+2,22,36,8);ctx.fill();circ(x+6,y+21,2.6,'#ffd166');
   [[-34,-16],[22,-16]].forEach(p=>{ctx.fillStyle='#ffe9a8';rr(x+p[0],y+p[1],17,19,3);ctx.fill();
     ctx.strokeStyle='rgba(58,42,26,0.45)';ctx.lineWidth=2.4;ctx.stroke();
@@ -497,8 +709,9 @@ function drawLandmark(l){
     const bobY=Math.sin(t*0.9)*5;
     ctx.save();ctx.translate(0,bobY);
     const stripes=['#ef476f','#ffd166','#06d6a0','#118ab2','#f78c6b'];
-    for(let i=0;i<5;i++){ctx.fillStyle=stripes[i];ctx.beginPath();
-      ctx.ellipse(0,-128,52,58,0,Math.PI*(0.5+i*0.2),Math.PI*(0.5+(i+1)*0.2));ctx.fill();}
+    ctx.save();ctx.beginPath();ctx.ellipse(0,-128,52,58,0,0,6.29);ctx.clip();
+    stripes.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(-52+i*20.8,-186,20.8,116);});
+    ctx.restore();
     ctx.beginPath();ctx.ellipse(0,-128,52,58,0,0,6.29);
     ctx.strokeStyle=OL;ctx.lineWidth=3;ctx.stroke();
     line(-16,-72,-14,-64,'#5b4232',3);line(16,-72,14,-64,'#5b4232',3);
@@ -626,6 +839,13 @@ function drawVillager(v,t){
   circ(-4.6,-48,1.9,INK);circ(4.6,-48,1.9,INK);
   ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-43,4.6,0.25,Math.PI-0.25);ctx.stroke();
   circ(-9,-43,3,'rgba(239,111,156,0.55)');circ(9,-43,3,'rgba(239,111,156,0.55)');
+  // seasonal dress: spring flower, summer straw hat, autumn scarf, winter hat+scarf
+  if(CUR_SEASON===0){circ(11,-58,5,'#ef6f9c');circ(11,-58,2.2,'#ffd166');}
+  else if(CUR_SEASON===1){ell(0,-59,21,6,'#e9c46a');ctx.fillStyle='#d9a441';rr(-11,-70,22,12,5);ctx.fill();}
+  else if(CUR_SEASON===2){ell(0,-36,14,6.4,'#c2541e');poly([[6,-34],[16,-34],[13,-16],[7,-18]],'#e07a2f');}
+  else{ctx.fillStyle=v.color;rr(-14,-64,28,13,6);ctx.fill();
+    circ(0,-66,6,'#ffffff');ell(0,-35,15,7,'#d90429');
+    poly([[7,-33],[17,-33],[14,-14],[8,-16]],'#b00321');}
   ctx.restore();
   return p;
 }
@@ -772,20 +992,40 @@ function drawWorld(){
   const view={x0:G.camX-160,y0:G.camY-280,x1:G.camX+PANEL_X+160,y1:G.camY+VH};
   const ents=[];
   DECOR.forEach(it=>{if(it.x>view.x0&&it.x<view.x1&&it.y>view.y0&&it.y<view.y1)
-    ents.push({y:it.y,fn:()=>drawDecor(it)});});
+    ents.push({y:it.y,x:it.x,fn:()=>drawDecor(it)});});
   HOUSES.forEach(h=>{if(h.x>view.x0&&h.x<view.x1&&h.y>view.y0&&h.y<view.y1)
-    ents.push({y:h.y+38,fn:()=>drawHouse(h)});});
+    ents.push({y:h.y+38,x:h.x,fn:()=>drawHouse(h)});});
   LANDMARKS.forEach(l=>{if(l.x>view.x0-80&&l.x<view.x1+80&&l.y>view.y0&&l.y<view.y1+80)
-    ents.push({y:l.y+6,fn:()=>drawLandmark(l)});});
+    ents.push({y:l.y+6,x:l.x,fn:()=>drawLandmark(l)});});
   LANTERNS.forEach(l=>{if(l.x>view.x0&&l.x<view.x1&&l.y>view.y0&&l.y<view.y1)
-    ents.push({y:l.y,fn:()=>drawLantern(l)});});
+    ents.push({y:l.y,x:l.x,fn:()=>drawLantern(l)});});
   VILLAGERS.forEach(v=>{const p=villagerPos(v,G.animT);
     if(p.x>view.x0&&p.x<view.x1&&p.y>view.y0&&p.y<view.y1)
-      ents.push({y:p.y+46,fn:()=>drawVillager(v,G.animT)});});
-  if(!G.riding)ents.push({y:G.scooter.y,fn:()=>drawScooter(G.scooter.x,G.scooter.y,
+      ents.push({y:p.y+46,x:p.x,fn:()=>drawVillager(v,G.animT)});});
+  if(!G.riding)ents.push({y:G.scooter.y,x:G.scooter.x,fn:()=>drawScooter(G.scooter.x,G.scooter.y,
     G.scooter.x<G.px?-1:1,true)});
-  ents.push({y:G.py+2,fn:drawPell});
-  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.fn());
+  ents.push({y:G.py+2,x:G.px,fn:drawPell});
+  ents.sort((a,b)=>a.y-b.y).forEach(e=>{
+    CUR_SEASON=G.split?(e.x<G.px?3:0):G.season;e.fn();});
+  CUR_SEASON=G.season;
+  if(G.split){ // glowing seam where winter meets spring
+    const g=ctx.createLinearGradient(G.px-26,0,G.px+26,0);
+    g.addColorStop(0,'rgba(140,200,235,0)');g.addColorStop(0.5,'rgba(255,240,190,0.85)');
+    g.addColorStop(1,'rgba(242,167,195,0)');
+    ctx.fillStyle=g;ctx.fillRect(G.px-26,G.camY-320,52,VH+640);
+  }
+  // ambient season particles: snow / petals / leaves / fireflies
+  G.ambient.forEach(p=>{
+    const sway=Math.sin(G.animT*2.2+p.ph)*10;
+    if(p.s===3){ctx.globalAlpha=0.92;circ(p.x+sway,p.y,p.r,'#ffffff');}
+    else if(p.s===0){ctx.globalAlpha=0.9;ell(p.x+sway,p.y,p.r*1.5,p.r*0.8,'#f7b8d0');}
+    else if(p.s===2){ctx.globalAlpha=0.92;ell(p.x+sway,p.y,p.r*1.6,p.r*0.85,
+      ['#e07a2f','#c2541e','#e9c46a'][Math.floor(p.ph)%3]);}
+    else{const tw=0.45+0.55*Math.abs(Math.sin(G.animT*2.6+p.ph));
+      ctx.globalAlpha=tw;circ(p.x+sway,p.y+Math.cos(G.animT*1.8+p.ph)*8,p.r,'#ffe45e');
+      ctx.globalAlpha=tw*0.3;circ(p.x+sway,p.y,p.r*2.6,'#ffe45e');}
+  });
+  ctx.globalAlpha=1;
   // particles + floating texts
   G.particles.forEach(p=>{ctx.globalAlpha=clamp(p.life,0,1);circ(p.x,p.y,p.r,p.color);});
   ctx.globalAlpha=1;
@@ -806,9 +1046,34 @@ function drawWorld(){
   // labels pass (screen space, clamped, never stacked on panels)
   const sx=x=>x-G.camX, sy=y=>y-G.camY+BANNER_H;
   const near=LANDMARKS.map(l=>({l,d:dist(G.px,G.py,l.x,l.y)}))
-    .filter(o=>o.d<640).sort((a,b)=>a.d-b.d).slice(0,2);
+    .filter(o=>o.d<780).sort((a,b)=>a.d-b.d).slice(0,3);
   near.forEach(({l})=>{const lx=sx(l.x),ly=sy(l.y+(LABEL_Y[l.kind]||-150));
-    if(lx>50&&lx<PANEL_X-50&&ly>BANNER_H+14&&ly<VH-30)pill(l.name,lx,ly,{size:13});});
+    if(lx>40&&lx<PANEL_X-40&&ly>BANNER_H+8&&ly<VH-24)
+      pill(l.name,lx,Math.max(ly,BANNER_H+22),{size:14,ring:'#ffd166'});});
+  // villager names + seasonal speech bubbles (nearest 3 speak, no stacking)
+  const speakers=new Set(VILLAGERS.map((v,vi)=>({vi,p:villagerPos(v,G.animT)}))
+    .map(o=>({vi:o.vi,d:dist(G.px,G.py,o.p.x,o.p.y)}))
+    .filter(o=>o.d<380||G.forceBubbles).sort((a,b)=>a.d-b.d)
+    .slice(0,2).map(o=>o.vi));
+  VILLAGERS.forEach((v,vi)=>{
+    const p=villagerPos(v,G.animT),d=dist(G.px,G.py,p.x,p.y);
+    const lx=sx(p.x),ly=sy(p.y);
+    if(lx<30||lx>PANEL_X-30||ly<BANNER_H+40||ly>VH-16)return;
+    if(d<340||G.forceBubbles){
+      pill(v.name,lx,ly-92,{size:12.5,bg:'rgba(43,30,18,0.78)'});
+      if(speakers.has(vi)){
+        const line=SEASON_LINES[G.split?(p.x<G.px?3:0):G.season][vi%4];
+        ctx.font='700 13px "Trebuchet MS",Verdana,sans-serif';
+        const w=ctx.measureText(line).width+22;
+        const bx=clamp(lx-w/2,6,PANEL_X-w-6),by=clamp(ly-146,BANNER_H+8,VH-60);
+        ctx.fillStyle='rgba(255,252,244,0.96)';rr(bx,by,w,30,14);ctx.fill();
+        ctx.strokeStyle='rgba(58,42,26,0.55)';ctx.lineWidth=2.2;ctx.stroke();
+        poly([[lx-7,by+28],[lx+9,by+28],[lx,by+42]],'rgba(255,252,244,0.96)');
+        ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(line,bx+w/2,by+16);
+      }
+    }
+  });
   if(G.done<48){
     const tv=questTarget(),d=Math.round(dist(G.px,G.py,tp.x,tp.y)/10);
     if(sx(tp.x)>70&&sx(tp.x)<PANEL_X-70&&sy(tp.y-118)>BANNER_H+24)
@@ -824,11 +1089,15 @@ function drawWorld(){
       pill(`${tv.name} · ${d}m`,cx,cy+32,{size:12,bg:'rgba(160,4,32,0.92)'});
     }
   }
-  if(!G.riding&&dist(G.px,G.py,G.scooter.x,G.scooter.y)<150)
+  if(!G.riding&&!G.split&&dist(G.px,G.py,G.scooter.x,G.scooter.y)<150)
     pill('E — ride the lantern scooter',sx(G.scooter.x),sy(G.scooter.y+38),
       {size:13,bg:'rgba(20,90,84,0.92)',ring:'#ffd166'});
   pill(G.riding?'Pell · scooter':'Pell · courier',sx(G.px),sy(G.py-(G.riding?168:132)),
     {size:14,bg:'rgba(122,58,10,0.92)',ring:'#ffd166'});
+  if(G.onIce&&G.season===3)pill('❄ ICE ROAD · +40% speed',sx(G.px),sy(G.py+52),
+    {size:14,bg:'rgba(47,109,153,0.94)',ring:'#ffffff'});
+  if(G.cartBoost)pill('🍂 HARVEST CART BOOST ×1.6',sx(G.px),sy(G.py+52),
+    {size:14,bg:'rgba(156,79,20,0.94)',ring:'#ffd166'});
   // district chip + toast
   const dHere=districtAt(G.px,G.py);
   pill(`${dHere.name} district`,104,VH-26,{size:13,bg:'rgba(43,30,18,0.82)'});
@@ -839,6 +1108,48 @@ function drawWorld(){
     ctx.strokeStyle='#ffd166';ctx.lineWidth=2.4;ctx.stroke();
     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(G.toast,PANEL_X/2,VH-44);
+  }
+  // THE SEASON WHEEL: giant dial while the season turns (cover moment)
+  if(G.wheelT>0){
+    const cx=sx(G.px),cy=sy(G.py)-252,R=132;
+    const spin=(2.6-G.wheelT)*1.9;
+    ctx.save();ctx.translate(cx,cy);
+    ctx.globalAlpha=0.96;
+    circ(0,6,R+14,'rgba(58,42,26,0.30)');
+    SEASONS.forEach((s,i)=>{
+      const a0=-Math.PI/2+i*Math.PI/2+spin-Math.PI/4;
+      ctx.beginPath();ctx.moveTo(0,0);
+      ctx.arc(0,0,R,a0,a0+Math.PI/2);ctx.closePath();
+      ctx.fillStyle=s.color;ctx.fill();
+      ctx.strokeStyle='#fff6e3';ctx.lineWidth=5;ctx.stroke();
+      const ma=a0+Math.PI/4;
+      ctx.save();ctx.translate(Math.cos(ma)*R*0.66,Math.sin(ma)*R*0.66);
+      ctx.fillStyle='#fff';ctx.font='900 34px Verdana';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(s.icon,0,-12);
+      ctx.font='900 17px "Trebuchet MS",Verdana,sans-serif';
+      ctx.fillText(s.name,0,20);ctx.restore();
+    });
+    circ(0,0,40,'#fff6e3');ctx.strokeStyle=INK;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(0,0,40,0,6.29);ctx.stroke();
+    ctx.fillStyle=INK;ctx.font='900 21px "Trebuchet MS",Verdana,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Q',0,-9);
+    ctx.font='800 11.5px "Trebuchet MS",Verdana,sans-serif';ctx.fillText('TURN',0,12);
+    poly([[0,-R-26],[-17,-R-2],[17,-R-2]],'#d90429','#fff');
+    ctx.restore();ctx.globalAlpha=1;
+  }
+  if(G.seasonBannerT>0){
+    const S=season();
+    const title=G.split?'SEASON TURNED — WINTER → SPRING':`SEASON TURNED — ${S.name}`;
+    const sub=G.split?'the river thaws, the orchards bloom':S.banner;
+    ctx.font='900 30px "Trebuchet MS",Verdana,sans-serif';
+    const w=Math.max(ctx.measureText(title).width,430)+56;
+    const bx=PANEL_X/2-w/2,by=BANNER_H+16;
+    ctx.fillStyle='rgba(43,30,18,0.92)';rr(bx,by,w,74,16);ctx.fill();
+    ctx.strokeStyle=S.color;ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(title,PANEL_X/2,by+26);
+    ctx.font='700 16.5px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#ffe9a8';
+    ctx.fillText(sub,PANEL_X/2,by+54);
   }
 }
 
@@ -871,11 +1182,34 @@ function drawMinimap(x,y,w,labels){
   ctx.fillStyle='#fff6e3';rr(x-4,y-4,w+8,h+8,10);ctx.fill();
   ctx.strokeStyle='rgba(58,42,26,0.55)';ctx.lineWidth=2.6;ctx.stroke();
   ctx.save();rr(x,y,w,h,7);ctx.clip();
-  DISTRICTS.forEach(d=>{ctx.fillStyle=d.base;ctx.fillRect(x+d.x*s,y+d.y*s,1200*s,1200*s);});
-  ctx.strokeStyle='#6ec6d8';ctx.lineWidth=Math.max(3,148*s);ctx.lineCap='round';
+  const MS=SEASONS[G.season];
+  DISTRICTS.forEach((d,di)=>{ctx.fillStyle=MS.ground[di];ctx.fillRect(x+d.x*s,y+d.y*s,1200*s,1200*s);});
+  if(labels){ // four-season quadrant tints on the full map
+    const quads=[[0,0,3],[0.5,0,0],[0,0.5,1],[0.5,0.5,2]];
+    quads.forEach(([qx,qy,si])=>{
+      ctx.fillStyle=SEASONS[si].color+'2e';
+      ctx.fillRect(x+qx*w,y+qy*h,w/2,h/2);
+      ctx.fillStyle=SEASONS[si].dark;ctx.font='900 17px "Trebuchet MS",Verdana,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      const tx=x+(qx+0.25)*w,ty=y+(qy+0.5)*h-34;
+      ctx.lineWidth=4;ctx.strokeStyle='rgba(255,246,227,0.9)';
+      ctx.strokeText(`${SEASONS[si].icon} ${SEASONS[si].name}`,tx,ty);
+      ctx.fillText(`${SEASONS[si].icon} ${SEASONS[si].name}`,tx,ty);
+    });
+  }
+  ctx.strokeStyle=MS.water;ctx.lineWidth=Math.max(3,148*s);ctx.lineCap='round';
   ctx.beginPath();for(let wy=0;wy<=WORLD_H;wy+=80){
     const px=x+riverX(wy)*s,py=y+wy*s;wy===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();
-  ell(x+LAKE.x*s,y+LAKE.y*s,LAKE.rx*s,LAKE.ry*s,'#6ec6d8');
+  if(G.season===3){ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineWidth=Math.max(1.6,26*s);
+    ctx.setLineDash([7,6]);ctx.beginPath();for(let wy=0;wy<=WORLD_H;wy+=80){
+      const px=x+riverX(wy)*s,py=y+wy*s;wy===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();
+    ctx.setLineDash([]);}
+  ell(x+LAKE.x*s,y+LAKE.y*s,LAKE.rx*s,LAKE.ry*s,MS.water);
+  SHRINES.forEach(sh=>{circ(x+sh.x*s,y+sh.y*s,labels?6:4,MS.color);
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.8;ctx.beginPath();
+    ctx.arc(x+sh.x*s,y+sh.y*s,labels?6:4,0,6.29);ctx.stroke();});
+  if(G.season===2)CARTS.forEach(c=>{const p=roadPoint(c.road,c.t);
+    circ(x+p.x*s,y+p.y*s,labels?6:4,'#e07a2f');});
   ctx.strokeStyle='rgba(236,217,168,0.95)';ctx.lineWidth=Math.max(2,40*s);
   ROADS.forEach(road=>{ctx.beginPath();
     road.forEach((p,i)=>i?ctx.lineTo(x+p[0]*s,y+p[1]*s):ctx.moveTo(x+p[0]*s,y+p[1]*s));ctx.stroke();});
@@ -927,7 +1261,7 @@ function drawHUD(){
   ctx.fillStyle=INK;ctx.font='900 30px "Trebuchet MS",Verdana,sans-serif';
   ctx.fillText('LANTERNVALE',16,24);
   ctx.font='700 13.5px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#7a4a2a';
-  ctx.fillText('relight the valley, one delivery at a time · 6 districts · 18 landmarks · 36 lanterns · 48 deliveries · 24 villagers · 60 stamps',17,45);
+  ctx.fillText('turn the valley through four seasons · 6 districts · 18 landmarks · 36 lanterns · 48 deliveries · 24 villagers · 4 seasons',17,45);
   // dawn meter + coins + clock (right side of banner)
   const mx=806;
   ctx.font='800 13px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle=INK;
@@ -954,7 +1288,37 @@ function drawHUD(){
   ctx.fillStyle=INK;ctx.font='900 14px "Trebuchet MS",Verdana,sans-serif';
   ctx.fillText('VALLEY MAP — M for full map',px,BANNER_H+16);
   const mh=drawMinimap(px,BANNER_H+28,pw,false);
-  let y=BANNER_H+28+mh+14;
+  let y=BANNER_H+28+mh+12;
+  // SEASON DIAL card: the mechanic, always readable
+  {
+    const S=season();
+    ctx.fillStyle='#fffdf6';rr(px,y,pw,86,10);ctx.fill();
+    ctx.strokeStyle=S.color;ctx.lineWidth=3.4;ctx.stroke();
+    const cx=px+44,cy=y+43,R=34;
+    SEASONS.forEach((s,i)=>{
+      const a0=-Math.PI/2+i*Math.PI/2-Math.PI/4;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a0,a0+Math.PI/2);ctx.closePath();
+      ctx.fillStyle=i===G.season?s.color:s.color+'55';ctx.fill();
+      ctx.strokeStyle='#fff6e3';ctx.lineWidth=2.6;ctx.stroke();
+      const ma=a0+Math.PI/4;
+      ctx.fillStyle='#fff';ctx.font='900 15px Verdana';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(s.icon,cx+Math.cos(ma)*R*0.64,cy+Math.sin(ma)*R*0.64);
+    });
+    circ(cx,cy,12,'#fff6e3');ctx.fillStyle=INK;ctx.font='900 12px Verdana';
+    ctx.fillText('Q',cx,cy+1);
+    poly([[cx,cy-R-11],[cx-8,cy-R+1],[cx+8,cy-R+1]],'#d90429');
+    ctx.textAlign='left';ctx.fillStyle=S.dark;
+    ctx.font='900 21px "Trebuchet MS",Verdana,sans-serif';
+    ctx.fillText(`${S.icon} ${S.name}`,px+90,y+24);
+    ctx.fillStyle=INK;ctx.font='800 13.5px "Trebuchet MS",Verdana,sans-serif';
+    ctx.fillText(`Q turn · pay ×${S.bonus}`,px+90,y+46);
+    ctx.font='700 12.5px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#5b4232';
+    const stamps=SEASONS.map((s,i)=>G.seasonStamps.has(i)?s.icon:'○').join(' ');
+    let stampLine=`Stamps ${stamps} ${G.seasonStamps.size}/4 · turns ${G.seasonTurns}`;
+    if(ctx.measureText(stampLine).width>pw-98)stampLine=`Stamps ${stamps} ${G.seasonStamps.size}/4`;
+    ctx.fillText(stampLine,px+90,y+66);
+    y+=96;
+  }
   // quest card
   ctx.fillStyle='#fffdf6';rr(px,y,pw,118,10);ctx.fill();
   ctx.strokeStyle='rgba(58,42,26,0.5)';ctx.lineWidth=2.4;ctx.stroke();
@@ -970,7 +1334,9 @@ function drawHUD(){
     const tp=villagerPos(questTarget(),G.animT);
     const d=Math.round(dist(G.px,G.py,tp.x,tp.y)/10);
     ctx.fillText(`DELIVERY ${G.done+1} / 48`,px+12,y+16);
-    ctx.textAlign='right';ctx.fillText(`${q.reward} coins`,px+pw-12,y+16);ctx.textAlign='left';
+    ctx.textAlign='right';
+    ctx.fillText(`${Math.round(q.reward*season().bonus)} coins ×${season().bonus}`,px+pw-12,y+16);
+    ctx.textAlign='left';
     drawParcelIcon(px+30,y+62,q.kind,1.15);
     ctx.fillStyle=INK;ctx.font='900 18px "Trebuchet MS",Verdana,sans-serif';
     ctx.fillText(PARCEL_KINDS[q.kind].name,px+58,y+52);
@@ -988,7 +1354,7 @@ function drawHUD(){
   ctx.fillText(`POST STAMPS  ${stampCount()}/60`,px,y+8);
   ctx.font='700 11.5px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#7a4a2a';
   ctx.textAlign='right';ctx.fillText('1/delivery + 1/3 lit',px+pw,y+8);ctx.textAlign='left';
-  const sc=stampCount(),cw=(pw-18)/10,ch=21;
+  const sc=stampCount(),cw=(pw-18)/10,ch=15;
   STAMPS.forEach((st,i)=>{
     const cx=px+(i%10)*(cw+2),cy=y+18+Math.floor(i/10)*(ch+2.4);
     if(i<sc){
@@ -1010,10 +1376,9 @@ function drawHUD(){
   ctx.fillStyle=INK;ctx.font='900 13px "Trebuchet MS",Verdana,sans-serif';
   ctx.fillText('CONTROLS',px+12,y+16);
   ctx.font='700 12.8px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#5b4232';
-  ['WASD / arrows — walk','Shift — run · E — ride / interact',
-   'M — full map · H — help · N — mute','Click — set route flag',
-   'Walk past a dark lantern to relight it'].forEach((s,i)=>
-    ctx.fillText(s,px+12,y+38+i*19));
+  ['Q — TURN THE SEASON','WASD walk · Shift run · E ride',
+   'M map · H help · Click route flag'].forEach((s,i)=>
+    ctx.fillText(s,px+12,y+36+i*18));
 }
 function drawMapOverlay(){
   ctx.fillStyle='rgba(43,30,18,0.55)';ctx.fillRect(0,BANNER_H,PANEL_X,VH-BANNER_H);
@@ -1021,10 +1386,10 @@ function drawMapOverlay(){
   ctx.fillStyle='#fff6e3';rr(x-14,y-38,w+28,h+86,14);ctx.fill();
   ctx.strokeStyle='#c65d3b';ctx.lineWidth=4;ctx.stroke();
   ctx.fillStyle=INK;ctx.font='900 23px "Trebuchet MS",Verdana,sans-serif';ctx.textAlign='left';
-  ctx.fillText('LANTERNVALE — 6 districts · 18 landmarks · 36 lanterns',x,y-16);
+  ctx.fillText(`LANTERNVALE — four seasons · now ${season().icon} ${season().name} (Q to turn)`,x,y-16);
   drawMinimap(x,y,w,true);
-  ctx.font='700 14px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#5b4232';
-  ctx.fillText('Orange dot = Pell · red dashed = delivery route · amber dots = lit lanterns · M / Esc to close',
+  ctx.font='700 13.5px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#5b4232';
+  ctx.fillText('✿ spring rafts · ☀ summer festival · 🍂 autumn carts · ❄ winter ice roads · ring = season shrine (E turns) · M / Esc',
     x,y+h+30);
 }
 function drawHelpOverlay(){
@@ -1035,21 +1400,22 @@ function drawHelpOverlay(){
   ctx.fillStyle=INK;ctx.font='900 25px "Trebuchet MS",Verdana,sans-serif';ctx.textAlign='left';
   ctx.fillText('How to play LANTERNVALE',x+28,y+42);
   ctx.font='700 16px "Trebuchet MS",Verdana,sans-serif';ctx.fillStyle='#5b4232';
-  ['You are Pell, the fox courier. The valley\'s 36 road lanterns',
-   'have gone dark — relight them and keep the post moving.',
+  ['You are Pell, the fox courier. Press Q to TURN THE SEASON:',
+   '✿ spring flower rafts cross the river, orchards bloom',
+   '☀ summer festival confetti, fireflies, a drifting balloon',
+   '🍂 autumn harvest carts roll — ride alongside for speed',
+   '❄ winter freezes river + lake into ice roads (+50% pay)',
+   'E at a stone season shrine turns it too. Deliver in each',
+   'season to earn its season stamp (4 to collect).',
    '',
-   'WASD / arrow keys — walk        Shift — run',
-   'E — ride / park the lantern scooter, interact',
-   'M — full valley map               H — this help',
-   'N — mute sound                    R — reset progress',
-   'Mouse click — plant a route flag (click the minimap too)',
+   'WASD / arrows — walk    Shift — run    Q — turn season',
+   'E — ride / park scooter / shrine    M — map    H — help',
+   'N — mute    R — reset    Click — plant a route flag',
    '',
-   'Follow the red dashed route: pick the parcel up from the',
-   'sender, carry it to the recipient, earn coins + a post stamp.',
-   'Walk or ride past a dark lantern to relight it — every 3',
-   'lanterns earn another stamp. 48 deliveries + 36 lanterns',
-   '= all 60 stamps and a fully relit valley. Progress saves',
-   'automatically in your browser.'].forEach((s,i)=>ctx.fillText(s,x+28,y+82+i*24));
+   'Follow the red dashed route, relight the 36 road lanterns',
+   'you pass, finish 48 deliveries for all 60 post stamps.',
+   'Progress (season included) saves in your browser.']
+   .forEach((s,i)=>ctx.fillText(s,x+28,y+76+i*23));
 }
 /* ================= audio (WebAudio synth, no files) ================= */
 let AC=null,humOsc=null,humGain=null;
@@ -1082,6 +1448,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return;
   keys.add(e.code);
   if(e.code==='KeyE')interact();
+  if(e.code==='KeyQ')turnSeason();
   if(e.code==='KeyM')G.mapOpen=!G.mapOpen;
   if(e.code==='KeyH')G.helpOpen=!G.helpOpen;
   if(e.code==='Escape'){G.mapOpen=false;G.helpOpen=false;}
@@ -1089,7 +1456,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyR'&&!SHOT){
     try{localStorage.removeItem(SAVE_KEY);}catch(err){}
     Object.assign(G,{px:2050,py:1150,coins:0,done:0,questIdx:0,stage:'pickup',
-      lit:new Set(),day:1,timeMin:7*60,riding:false,waypoint:null,prevStamps:0});
+      lit:new Set(),day:1,timeMin:7*60,riding:false,waypoint:null,prevStamps:0,
+      season:0,seasonTurns:0,seasonStamps:new Set(),split:false});
     G.scooter={x:2145,y:1215,angle:-0.15};
     toast('Progress reset — a fresh dawn in Lanternvale');
   }
@@ -1112,7 +1480,18 @@ cv.addEventListener('click',e=>{
   G.waypoint={x:clamp(wx,40,WORLD_W-40),y:clamp(wy,40,WORLD_H-40)};
   toast('Route flag planted');sndPop();
 });
+function turnSeason(){
+  G.season=(G.season+1)%4;G.seasonTurns++;
+  G.wheelT=2.6;G.seasonBannerT=3.2;G.split=false;
+  const S=season();
+  burst(G.px,G.py-70,[S.color,'#ffd166','#ffffff'],44,190,150);
+  toast(`Season turned — ${S.name}: ${S.banner}`);
+  [523,659,784,1046].forEach((f,i)=>tone(f,0.3,'triangle',0.1,i*0.08));
+  if(!SHOT)save();
+}
 function interact(){
+  const shrine=SHRINES.find(sh=>dist(G.px,G.py,sh.x,sh.y)<105);
+  if(shrine&&!G.riding){turnSeason();return;}
   if(G.riding){
     G.riding=false;G.scooter.x=G.px;G.scooter.y=G.py;
     G.px+=G.face==='left'?-44:44;
@@ -1125,11 +1504,27 @@ function interact(){
 }
 
 /* ================= update =========================================== */
+const LANDMARK_R={clocktower:44,windmill:42,sunarch:30,totem:34,observatory:50,
+  grandpine:40,lighthouse:40,rosemaze:26,balloon:40,floatmarket:24,watermill:52,
+  heronpier:24,bazaar:64,ferris:44,pagoda:44,forge:58,silo:38,windpump:34};
+const onRaft=(x,y)=>G.season===0&&RAFTS.some(r=>Math.abs(y-r.y)<36&&Math.abs(x-riverX(r.y))<122);
+const onIceAt=(x,y)=>G.season===3&&(Math.abs(x-riverX(y))<72||
+  ((x-LAKE.x)/LAKE.rx)**2+((y-LAKE.y)/LAKE.ry)**2<0.95);
 function blocked(x,y){
   if(x<36||x>WORLD_W-36||y<36||y>WORLD_H-36)return true;
-  if(Math.abs(x-riverX(y))<64&&!onBridge(x,y))return true;
+  // water blocks — unless bridge, boardwalk, spring raft, or winter ice
+  if(Math.abs(x-riverX(y))<64&&!onBridge(x,y)&&!onRaft(x,y)&&G.season!==3)return true;
   const lakeD=((x-LAKE.x)/LAKE.rx)**2+((y-LAKE.y)/LAKE.ry)**2;
-  if(lakeD<0.9&&!onBoardwalk(x,y))return true;
+  if(lakeD<0.9&&!onBoardwalk(x,y)&&G.season!==3)return true;
+  // houses are solid
+  for(const h of HOUSES)if(Math.abs(x-h.x)<50&&y>h.y-40&&y<h.y+42)return true;
+  // landmark bases are solid
+  for(const l of LANDMARKS)if(dist(x,y,l.x,l.y)<(LANDMARK_R[l.kind]||40))return true;
+  // trees, pines and rocks are solid
+  for(const it of DECOR){
+    if(it.kind!=='pine'&&it.kind!=='tree'&&it.kind!=='rock')continue;
+    if(Math.abs(x-it.x)<30&&Math.abs(y-it.y)<30&&dist(x,y,it.x,it.y)<19*it.s+6)return true;
+  }
   return false;
 }
 function checkStamps(){
@@ -1140,6 +1535,23 @@ function checkStamps(){
 function update(dt){
   G.animT+=dt;
   if(G.toastT>0)G.toastT-=dt;
+  if(G.wheelT>0&&!SHOT)G.wheelT-=dt;
+  if(G.seasonBannerT>0&&!SHOT)G.seasonBannerT-=dt;
+  if(G.season===2&&!SHOT)CARTS.forEach(c=>c.t=(c.t+c.speed*dt)%1);
+  if(G.season===1&&!SHOT){G.balloon.x+=26*dt;if(G.balloon.x>WORLD_W+120)G.balloon.x=-120;}
+  G.onIce=onIceAt(G.px,G.py);
+  G.cartBoost=G.season===2&&CARTS.some(c=>{
+    const p=roadPoint(c.road,c.t);return dist(G.px,G.py,p.x,p.y)<105;});
+  // ambient season particles drifting through the view
+  if(!SHOT){
+    if(G.ambient.length<90&&Math.random()<0.75){
+      G.ambient.push({x:G.camX+Math.random()*PANEL_X,y:G.camY-30,
+        vx:(Math.random()-0.5)*36,vy:26+Math.random()*46,
+        ph:Math.random()*6.28,s:G.season,r:2.6+Math.random()*3.4});
+    }
+    G.ambient=G.ambient.filter(p=>p.y<G.camY+VH+40&&p.s===G.season);
+    G.ambient.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;});
+  }
   G.timeMin+=dt*0.4;
   if(G.timeMin>=24*60){G.timeMin-=24*60;G.day++;}
   // movement
@@ -1149,7 +1561,9 @@ function update(dt){
   if(keys.has('KeyW')||keys.has('ArrowUp'))dy-=1;
   if(keys.has('KeyS')||keys.has('ArrowDown'))dy+=1;
   const run=keys.has('ShiftLeft')||keys.has('ShiftRight');
-  const speed=G.riding?372:run?268:178;
+  let speed=G.riding?372:run?268:178;
+  if(G.onIce)speed*=1.4;                    // ice road: the river is fast now
+  if(G.cartBoost)speed*=1.6;                // harvest cart carries you along
   const len=Math.hypot(dx,dy);
   G.moving=len>0&&!G.mapOpen&&!G.helpOpen;
   if(G.moving){
@@ -1192,9 +1606,14 @@ function update(dt){
         toast(`Carrying the ${PARCEL_KINDS[q.kind].name} to ${VILLAGERS[q.recipient].name}`);
         sndPop();
       }else{
-        G.coins+=q.reward;G.done++;
+        const pay=Math.round(q.reward*season().bonus);
+        G.coins+=pay;G.done++;
+        if(!G.seasonStamps.has(G.season)){
+          G.seasonStamps.add(G.season);
+          floatText(tp.x,tp.y-148,`${season().icon} ${season().name} season stamp ${G.seasonStamps.size}/4`,'#ffe45e');
+        }
         burst(tp.x,tp.y-54,['#ef476f','#ffd166','#06d6a0','#118ab2'],36,140,110);
-        floatText(tp.x,tp.y-116,`+${q.reward} coins`,'#ffe45e');
+        floatText(tp.x,tp.y-116,`+${pay} coins · ${season().name} ×${season().bonus}`,'#ffe45e');
         floatText(tp.x,tp.y-88,'delivered!','#ffffff');
         toast(G.done>=48?'All 48 deliveries done — the valley is relit!'
           :`Delivered to ${VILLAGERS[q.recipient].name} · ${G.done}/48`);
@@ -1239,8 +1658,9 @@ function frame(now){
 requestAnimationFrame(frame);
 
 // exposed for headless verification (counts are the real array lengths)
-window.__game={DISTRICTS,LANDMARKS,LANTERNS,DELIVERIES,VILLAGERS,STAMPS,
-  PARCEL_KINDS,G,quest,questTarget,villagerPos,stampCount,litCount};
+window.__game={DISTRICTS,LANDMARKS,LANTERNS,DELIVERIES,VILLAGERS,STAMPS,SEASONS,
+  SHRINES,RAFTS,CARTS,PARCEL_KINDS,G,quest,questTarget,villagerPos,stampCount,
+  litCount,blocked,onIceAt,onRaft,turnSeason,roadPoint};
 </script>
 </body>
 </html>
