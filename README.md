@@ -49,11 +49,13 @@ one static file, everything drawn in code).
 
 ## Screenshots
 
-Staged deterministically with `?shot=cover|port|storm|map&seed=1`
+Staged deterministically with `?shot=cover|port|storm|win&seed=1`
 (see `shots.json`); all four are real renders of the game's own code —
-the full six-district city under sail toward Kelp Forest Dock, docking
-at Tidepool Town, crossing a labelled storm at dusk, and the full
-open-sea chart with all 12 ports.
+the TORTUGA poster cover (12 ports · 6 districts · 3 storms · 18 crew)
+under sail toward Kelp Forest Dock, a close-up of tide glass being
+loaded by crane at Tidepool Town's dock, crossing a giant labelled
+storm with lamps lit and the city tilting on the swell, and the
+city-complete celebration with all 6 districts built.
 
 ## Hand in
 
