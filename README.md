@@ -1,46 +1,36 @@
-# LANTERNVALE — turn the whole valley through four seasons: freeze the river into a road, bloom the orchards, ride the harvest carts. 6 districts, 18 landmarks, 36 lanterns, 48 deliveries, 24 villagers, 4 seasons
+# TORTUGA — steer the walking city on a giant turtle's back: 12 ports, 6 shell districts, 3 storms, 18 crew, one open sea
 
 [![make.fun · best-open-world-game-20261224-0000](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/iqbalrebel27/open-world-lanternvale-1224/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/iqbalrebel27/open-world-lanternvale-1224/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
-An original open-world courier game — an entry for make.fun's "Make the
-best open world game" bounty (best-open-world-game-20261224-0000).
+An original open-world game — an entry for make.fun's "Make the best
+open world game" bounty (best-open-world-game-20261224-0000).
 
-You are **Pell**, a red-scarfed fox courier in one big bright valley
-(3600×2400) split into **6 named districts** — Pinewhisper, Dawnmeadow,
-Rosecliff, Bellwater, Marigold Market and Emberfield. Your gift:
-**press Q and the whole valley turns a season** — a giant season wheel
-spins, a banner announces the turn, and the world really changes:
+**Your city walks.** TORTUGA is a whole harbour town — Old Town,
+Sailcloth Row, a turning Windmill, Shell Market, a sweeping
+Lighthouse, Garden Terraces — built on the shell of a giant, friendly
+sea turtle in a sailor hat. You are her harbourmaster. Steer the
+turtle-city across one open sea (4400×3100) between **12 named ports**
+(Port Saffron, Crabapple Cove, Mangrove Market, Pearl Atoll, Volcano
+Spa, Coral Cathedral…) that trade 12 goods: load saffron here, carry
+it across the water, dock, get paid, load the next cargo. Follow the
+red dashed course or set your own flag anywhere and let Tortuga turn
+toward it.
 
-- **✿ Spring** — orchards bloom pink, petals drift, and two **flower
-  rafts** become walkable river crossings. Delivery pay ×1.25.
-- **☀ Summer** — festival bunting and confetti over Marigold Market,
-  fireflies, a striped balloon drifting across the valley, straw hats.
-  Delivery pay ×1.25.
-- **🍂 Autumn** — leaves fall, pumpkins and hay bales line the fields,
-  and three **harvest carts** roll the roads: ride alongside one for a
-  ×1.6 speed boost. Delivery pay ×1.25.
-- **❄ Winter** — the river and lake **freeze into ice roads** you can
-  walk and ride (+40% speed on ice), snow caps every roof and pine,
-  villagers wrap up in scarves. Delivery pay ×1.5.
-
-Four stone **season shrines** also turn the season with `E`. Finish a
-delivery in a season to earn its **season stamp** (4 to collect).
-Meanwhile the post must move: **48 deliveries** (12 senders × 4 parcel
-kinds) chain among **24 named villagers** — each with seasonal dress
-and seasonal small talk in speech bubbles — past **18 landmarks**
-(Clock Tower, Floating Market, Balloon Dock, Grand Bazaar Dome…),
-while you relight the valley's **36 dark road lanterns** to push the
-dawn meter up and earn **60 post stamps**. Houses, landmarks, trees
-and water are solid (bridges, boardwalk, spring rafts and winter ice
-excepted). Follow the red dashed route, open the four-season map any
-time; progress — season included — saves in your browser.
+- **6 shell districts** to build with your coins (`B`) — unbuilt plots
+  show as dashed outlines on the shell; citizens stroll the streets,
+  bunting flutters, the lighthouse beam sweeps the water.
+- **3 living storms** slow your swimming; rain, lightning and a
+  labelled slow-water ring mark them on sea and chart alike.
+- **18 named crew** (Captain Brine, Mayor Shellby, Echo the parrot,
+  the captain's cat Miso…) cheer your deliveries.
+- Whales spout, 14 sailboats share the water, gulls circle the city,
+  day turns to dusk, and progress saves in your browser.
 
 Every count in the title is the length of a real array in
-`game/index.html` (`DISTRICTS`, `LANDMARKS`, `LANTERNS`, `DELIVERIES`,
-`VILLAGERS`, `SEASONS`, plus `STAMPS`, `SHRINES`, `RAFTS`, `CARTS`) —
-nothing is decorative text.
+`game/index.html` (`PORTS`, `DISTRICTS`, `STORMS`, `CREW`, plus
+`QUESTS`, `BOATS`, `WHALES`, `ISLETS`) — nothing is decorative text.
 
 ## Play
 
@@ -51,21 +41,19 @@ node serve.ts   # then open http://localhost:8080/
 Keyboard + mouse, desktop browser, fully offline (no network requests —
 one static file, everything drawn in code).
 
-- `Q` — **turn the season** (Spring → Summer → Autumn → Winter)
-- `WASD` / arrows — walk · `Shift` — run
-- `E` — ride / park the lantern scooter; at a season shrine, turn the season
-- `M` — full four-season map · `H` — help · `N` — mute · `R` — reset progress
-- Mouse click — plant a route flag (clicking the minimap works too)
-- Walk or ride past a dark lantern to relight it
+- `WASD` / arrows — steer & swim the turtle-city · `Shift` — hurry
+- Mouse click — set a course flag (clicking the chart opens the map)
+- `E` — dock at a port: load cargo / deliver / trade talk
+- `B` — build the next shell district · `Space` — anchor
+- `M` — full sea chart · `H` — help · `N` — mute · `R` — reset progress
 
 ## Screenshots
 
-Staged deterministically with `?shot=cover|market|ride|map&seed=1`
+Staged deterministically with `?shot=cover|port|storm|map&seed=1`
 (see `shots.json`); all four are real renders of the game's own code —
-the season turning on the great bridge (winter half, spring half,
-giant season wheel, Clock Tower labelled), the summer festival at
-the Grand Bazaar, a winter scooter run down the frozen river, and
-the full four-season valley map with legend.
+the full six-district city under sail toward Kelp Forest Dock, docking
+at Tidepool Town, crossing a labelled storm at dusk, and the full
+open-sea chart with all 12 ports.
 
 ## Hand in
 
