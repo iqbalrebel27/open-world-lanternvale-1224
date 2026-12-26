@@ -63,9 +63,12 @@ let cam={x:0,y:0},keys={},target=null,showMap=false,showHelp=false,t=0,dayT=.32;
 let VS=1,camOff={x:0,y:0}; // shot staging: view zoom + camera offset (poster framing)
 let confetti=[],splashes=[];
 function say(m){S.msg=m;S.msgT=4.5}
-if(SHOT==='cover'){T.x=1180;T.y=980;T.a=-0.18;S.coins=340;S.quest=2;S.cargo=true;S.built=6;S.done=2;S.visited={0:1,1:1,7:1};dayT=.3;VS=1.16;camOff={x:-30,y:-46}}
-if(SHOT==='port'){T.x=PORTS[6].x-330;T.y=PORTS[6].y+90;T.a=-0.30;S.docked=6;S.coins=410;S.quest=6;S.cargo=true;S.built=6;S.done=3;S.visited={6:1};dayT=.42;VS=1.28;camOff={x:110,y:-24}}
-if(SHOT==='storm'){T.x=STORMS[0].x-160;T.y=STORMS[0].y+60;T.a=0.15;S.coins=265;S.quest=4;S.cargo=true;S.built=6;S.done=4;dayT=.72;VS=1.04;camOff={x:0,y:-14}}
+// Shot staging = richest real gameplay moments (dense city, goal port in
+// frame, HUD + chart visible) — never a poster. Camera sits closer so the
+// shell city fills the frame and the sea is context, not empty space.
+if(SHOT==='cover'){T.x=1180;T.y=1150;T.a=0.30;S.coins=340;S.quest=2;S.cargo=true;S.built=6;S.done=2;S.visited={0:1,1:1,2:1};dayT=.3;VS=1.22;camOff={x:150,y:-36}}
+if(SHOT==='port'){T.x=PORTS[6].x-440;T.y=PORTS[6].y-50;T.a=0.10;S.docked=6;S.coins=410;S.quest=6;S.cargo=true;S.built=6;S.done=3;S.visited={2:1,6:1,7:1};dayT=.42;VS=1.15;camOff={x:130,y:-24}}
+if(SHOT==='storm'){T.x=STORMS[0].x-140;T.y=STORMS[0].y+40;T.a=0.15;S.coins=265;S.quest=4;S.cargo=true;S.built=6;S.done=4;S.visited={3:1,4:1};dayT=.72;VS=1.22;camOff={x:0,y:-10}}
 if(SHOT==='win'){T.x=2200;T.y=1550;T.a=-0.12;S.coins=520;S.quest=6;S.cargo=false;S.built=6;S.done=6;S.visited={0:1,1:1,2:1,3:1,7:1,8:1};dayT=.35;VS=1.12;camOff={x:0,y:-36}}
 if(SHOT==='map'){T.x=2200;T.y=1550;T.a=.5;showMap=true;S.coins=520;S.quest=6;S.cargo=true;S.built=6;S.done=6;S.visited={0:1,1:1,2:1,3:1,7:1,8:1};dayT=.35}
 
@@ -136,16 +139,16 @@ function drawOcean(){const dusk=dayT>.68&&dayT<.92;
  else{g.addColorStop(0,'#17b6d9');g.addColorStop(.55,'#0e93c4');g.addColorStop(1,'#0b6fa8');}
  x.fillStyle=g;x.fillRect(0,0,W,H);
  x.strokeStyle='rgba(255,255,255,.20)';x.lineWidth=2.4;x.lineCap='round';
- for(let i=0;i<90;i++){const wx=((i*397)%WORLD.w),wy=((i*613)%WORLD.h);
+ for(let i=0;i<170;i++){const wx=((i*397)%WORLD.w),wy=((i*613)%WORLD.h);
   const px=sx(wx)+Math.sin(t*1.3+i)*8,py=sy(wy);if(px<-60||px>W+60||py<-30||py>H+30)continue;
   x.beginPath();x.arc(px,py,16,Math.PI*1.08,Math.PI*1.62);x.stroke();
   x.beginPath();x.arc(px+30,py+9,11,Math.PI*1.08,Math.PI*1.62);x.stroke();}
  // sun + clouds
  x.fillStyle=dusk?'#ffb703':'#fff3b0';x.beginPath();x.arc(1120,dusk?150:86,dusk?46:36,0,TAU);x.fill();
- x.fillStyle='rgba(255,255,255,.88)';
+ x.fillStyle='rgba(255,255,255,.72)';
  CLOUDS.forEach(c=>{const px=sx(c.x)+((t*9*c.s)%(WORLD.w)),py=sy(c.y);const qx=((px%(W+320))+(W+320))%(W+320)-160;
   if(py<-60||py>H+60)return;x.beginPath();
-  x.ellipse(qx,py,54*c.s,20*c.s,0,0,TAU);x.ellipse(qx+34*c.s,py+4,38*c.s,16*c.s,0,0,TAU);x.ellipse(qx-36*c.s,py+5,34*c.s,15*c.s,0,0,TAU);x.fill();});
+  x.ellipse(qx,py,40*c.s,15*c.s,0,0,TAU);x.ellipse(qx+26*c.s,py+3,28*c.s,12*c.s,0,0,TAU);x.ellipse(qx-27*c.s,py+4,25*c.s,11*c.s,0,0,TAU);x.fill();});
 }
 function drawIslet(s){const px=sx(s.x),py=sy(s.y);if(px<-120||px>W+120||py<-120||py>H+120)return;
  x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(px,py,s.r*1.35,s.r*.62,0,0,TAU);x.fill();
@@ -159,17 +162,31 @@ function drawPort(p,i){const px=sx(p.x),py=sy(p.y);if(px<-260||px>W+260||py<-260
  x.fillStyle='rgba(255,255,255,.4)';x.beginPath();x.ellipse(px,py+16,150,58,0,0,TAU);x.fill();
  x.fillStyle='#f6e3a1';x.beginPath();x.ellipse(px,py+10,132,52,0,0,TAU);x.fill();
  x.fillStyle='#63c76f';x.beginPath();x.ellipse(px,py,112,44,0,0,TAU);x.fill();
- // harbour houses
- for(let k=0;k<6;k++){const hx=px-78+k*31,hy=py-8-((k*29)%26),hh=26+((k*17)%20);
-  x.fillStyle=['#fff7e6','#ffe5ec','#e0fbfc','#fff3b0'][k%4];x.fillRect(hx,hy-hh,24,hh);
-  x.fillStyle=p.c;x.beginPath();x.moveTo(hx-3,hy-hh);x.lineTo(hx+12,hy-hh-13);x.lineTo(hx+27,hy-hh);x.closePath();x.fill();
-  x.fillStyle='#5b4a2f';x.fillRect(hx+8,hy-11,8,11);}
- // dock + flag
- x.fillStyle='#9a6a3f';x.fillRect(px-70,py+38,140,10);
- for(let k=0;k<6;k++)x.fillRect(px-64+k*26,py+38,5,20);
+ // harbour town: two rows of detailed houses, trees, market awnings
+ for(let k=0;k<9;k++){const hx=px-92+k*23,hy=py+2-((k*29)%30),hh=28+((k*17)%24);
+  x.fillStyle='rgba(90,60,30,.25)';x.beginPath();x.ellipse(hx+11,hy+3,15,4.5,0,0,TAU);x.fill();
+  x.fillStyle=['#fff7e6','#ffe5ec','#e0fbfc','#fff3b0'][k%4];x.fillRect(hx,hy-hh,21,hh);
+  x.fillStyle=p.c;x.beginPath();x.moveTo(hx-3,hy-hh);x.lineTo(hx+10.5,hy-hh-13);x.lineTo(hx+24,hy-hh);x.closePath();x.fill();
+  x.fillStyle='#ffe9a3';x.fillRect(hx+3,hy-hh+8,5,6);x.fillRect(hx+13,hy-hh+8,5,6);
+  x.fillStyle='#5b4a2f';x.fillRect(hx+7,hy-11,7,11);
+  if(k%3===0){x.fillStyle=p.c;x.fillRect(hx-2,hy-18,25,6);}} // awning
+ for(let k=0;k<5;k++){const tx3=px-96+k*48,ty3=py+22-((k*23)%14);
+  x.fillStyle='#8a5a33';x.fillRect(tx3-2,ty3-8,4,10);
+  x.fillStyle='#2e9e5b';x.beginPath();x.arc(tx3,ty3-16,13,0,TAU);x.fill();
+  x.fillStyle='#57cc7f';x.beginPath();x.arc(tx3-4,ty3-21,8,0,TAU);x.fill();}
+ // dock + crates + waiting dockhands + flag
+ x.fillStyle='#9a6a3f';x.fillRect(px-96,py+38,192,11);
+ for(let k=0;k<8;k++)x.fillRect(px-90+k*26,py+38,5,22);
+ x.fillStyle='#d99a55';x.fillRect(px-84,py+16,22,22);x.fillRect(px-60,py+20,18,18);
+ x.fillRect(px+62,py+18,20,20);x.strokeStyle='#7a4a21';x.lineWidth=2.4;
+ x.strokeRect(px-84,py+16,22,22);x.strokeRect(px+62,py+18,20,20);
+ for(let k=0;k<4;k++){const wx2=px-38+k*30+Math.sin(t*2+k*2)*3,wy2=py+36;
+  x.fillStyle=['#4361ee','#e63946','#06a77d','#fb8500'][k];
+  round(wx2-4.5,wy2-13,9,13,4);x.fill();
+  x.fillStyle='#ffdfc4';x.beginPath();x.arc(wx2,wy2-17,4.4,0,TAU);x.fill();}
  x.strokeStyle='#5b4a2f';x.lineWidth=3;x.beginPath();x.moveTo(px+58,py-58);x.lineTo(px+58,py-6);x.stroke();
  x.fillStyle=p.c;x.beginPath();x.moveTo(px+58,py-58);x.lineTo(px+92,py-49+Math.sin(t*5+i)*3);x.lineTo(px+58,py-40);x.closePath();x.fill();
- if(SHOT!=='win')label(`${p.face} ${p.name}`,px,py-66,SHOT==='port'?24:17); // win: no edge labels to clip
+ if(SHOT!=='win'&&px>110&&px<W-110)label(`${p.face} ${p.name}`,px,py-66,SHOT==='port'?24:17); // no clipped edge labels
  if(isGoal&&SHOT!=='win'){const bob=Math.sin(t*4)*6;x.font='34px system-ui';x.textAlign='center';
   x.fillText(S.cargo?'🎁':'📦',px,py-118+bob);
   x.strokeStyle='#e63946';x.lineWidth=3;x.setLineDash([7,7]);x.beginPath();x.arc(px,py,158+Math.sin(t*3)*5,0,TAU);x.stroke();x.setLineDash([]);}
@@ -241,8 +258,8 @@ function drawTurtle(){const px=sx(T.x),py=sy(T.y);
  const sg=x.createRadialGradient(-30,-40,40,0,0,270);sg.addColorStop(0,'#8ed081');sg.addColorStop(.65,'#4da75f');sg.addColorStop(1,'#2e7d46');
  x.fillStyle=sg;x.beginPath();x.ellipse(0,0,252,142,0,0,TAU);x.fill();
  x.lineWidth=7;x.strokeStyle='#256b3a';x.stroke();
- // shell plates
- x.strokeStyle='rgba(24,84,44,.26)';x.lineWidth=3;
+ // shell plates (faint — the city, not a wireframe, is the picture)
+ x.strokeStyle='rgba(24,84,44,.13)';x.lineWidth=3;
  for(let i=-3;i<=3;i++){x.beginPath();x.ellipse(i*58,0,44,118-Math.abs(i)*13,0,0,TAU);x.stroke();}
  for(let i=-1;i<=1;i++){x.beginPath();x.ellipse(0,i*58,225-Math.abs(i)*36,42,0,0,TAU);x.stroke();}
  // head (big, friendly, labelled by the city banner)
@@ -258,10 +275,44 @@ function drawTurtle(){const px=sx(T.x),py=sy(T.y);
  x.fillStyle='#fff';x.beginPath();x.ellipse(282,-44,34,13,-.25,0,TAU);x.fill();
  x.fillRect(258,-66,48,24);x.fillStyle='#e63946';x.fillRect(258,-50,48,8);
  // ---- the city on the shell ----
- // streets
- x.strokeStyle='#e8d8a8';x.lineWidth=11;x.lineCap='round';
- x.beginPath();x.moveTo(-190,30);x.quadraticCurveTo(-20,-6,185,-14);x.stroke();
- x.beginPath();x.moveTo(-120,86);x.quadraticCurveTo(0,10,120,-92);x.stroke();
+ // streets (two crossing cobbled lanes with lamp posts)
+ x.strokeStyle='#e8d8a8';x.lineWidth=15;x.lineCap='round';
+ x.beginPath();x.moveTo(-205,34);x.quadraticCurveTo(-20,-8,198,-16);x.stroke();
+ x.beginPath();x.moveTo(-128,92);x.quadraticCurveTo(0,8,128,-98);x.stroke();
+ x.fillStyle='rgba(160,130,80,.55)';
+ for(let i=0;i<26;i++){const u=i/25;x.beginPath();
+  x.arc(-205+403*u,34-50*u+Math.sin(u*7)*4,2.4,0,TAU);x.fill();}
+ // dense city fabric: ~45 detailed houses/trees fill the shell between the
+ // 6 named districts, so the city reads as a town, not six icons on grass.
+ {let cs=987654321;const cr=()=>{cs=(cs*1103515245+12345)&0x7fffffff;return cs/0x7fffffff};
+  const bodies=['#fff7e6','#ffe5ec','#e0fbfc','#fff3b0','#fde2c8','#e8f6df'];
+  const roofs=['#e63946','#f4a261','#2a9d8f','#4361ee','#e76f51','#7b5ea7'];
+  const builtFrac=S.built/DISTRICTS.length;
+  for(let gy=-108;gy<=108;gy+=33)for(let gx=-218;gx<=218;gx+=37){
+   const jx=gx+(cr()-.5)*13,jy=gy+(cr()-.5)*11;
+   if((jx/238)**2+(jy/128)**2>.94)continue;               // stay on the shell
+   if(Math.hypot(jx+6,jy-4)<44)continue;                  // plaza stays open
+   if(DISTRICTS.some(d=>Math.hypot(jx-d.dx,jy-d.dy)<40))continue; // landmarks
+   if(cr()>0.25+builtFrac*0.75)continue;                  // city grows as districts build
+   if(cr()<.2){x.fillStyle='#2e9e5b';x.beginPath();x.arc(jx,jy-8,12+cr()*5,0,TAU);x.fill();
+    x.fillStyle='#57cc7f';x.beginPath();x.arc(jx-4,jy-13,7,0,TAU);x.fill();
+    x.fillStyle='#8a5a33';x.fillRect(jx-2,jy-2,4,9);continue;}
+   const hw=23+cr()*11,hh=25+cr()*17,bc=bodies[(cr()*6)|0],rc=roofs[(cr()*6)|0];
+   x.fillStyle='rgba(20,70,40,.28)';x.beginPath();x.ellipse(jx+3,jy+3,hw*.62,6,0,0,TAU);x.fill();
+   x.fillStyle=bc;x.fillRect(jx-hw/2,jy-hh,hw,hh);
+   x.strokeStyle='rgba(90,60,30,.35)';x.lineWidth=1.6;x.strokeRect(jx-hw/2,jy-hh,hw,hh);
+   x.fillStyle=rc;x.beginPath();x.moveTo(jx-hw/2-4,jy-hh);x.lineTo(jx,jy-hh-hw*.55);
+   x.lineTo(jx+hw/2+4,jy-hh);x.closePath();x.fill();
+   x.fillStyle='#ffe9a3';x.fillRect(jx-hw/2+4,jy-hh+7,6,7);x.fillRect(jx+hw/2-10,jy-hh+7,6,7);
+   x.fillStyle='#5b4a2f';x.fillRect(jx-3.5,jy-11,7,11);
+   if(cr()<.45){x.fillStyle=rc;for(let s2=0;s2<3;s2++) // striped shop awning
+     if(s2%2===0)x.fillRect(jx-hw/2+s2*hw/3,jy-17,hw/3,6);}}}
+ // lamp posts along the main lane (lit at dusk / in storms)
+ for(let i=0;i<9;i++){const u=i/8,lx=-188+368*u,ly=22-46*u+Math.sin(u*7)*3;
+  x.strokeStyle='#5b4a2f';x.lineWidth=2.6;x.beginPath();x.moveTo(lx,ly);x.lineTo(lx,ly-15);x.stroke();
+  const lit=dayT>.62||SHOT==='storm';
+  if(lit){x.fillStyle='rgba(255,190,60,.30)';x.beginPath();x.arc(lx,ly-18,11,0,TAU);x.fill();}
+  x.fillStyle=lit?'#ffd166':'#fff7e6';x.beginPath();x.arc(lx,ly-18,4.2,0,TAU);x.fill();}
  // districts (built ones full, unbuilt = dashed plot)
  DISTRICTS.forEach((d,i)=>{const built=i<S.built;
   if(!built){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2.6;x.setLineDash([7,6]);
@@ -289,11 +340,16 @@ function drawTurtle(){const px=sx(T.x),py=sy(T.y);
  x.fillStyle='#bfe8f7';x.beginPath();x.ellipse(-6,4,30,17,0,0,TAU);x.fill();
  x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(-6,-4,9,Math.PI,TAU);x.stroke();
  x.fillStyle='#4cc9f0';x.beginPath();x.arc(-6,-12-Math.abs(Math.sin(t*3))*5,4,0,TAU);x.fill();
- for(let i=0;i<16;i++){const u=(i/16+t*.012*(i%2?1:-1)+1)%1;
-  const cx2=-185+365*u,cy2=26-44*u+Math.sin(u*9+i)*7;
-  x.fillStyle=['#e63946','#ffd166','#4361ee','#ef476f','#06d6a0'][i%5];
-  x.beginPath();x.arc(cx2,cy2,5.2,0,TAU);x.fill();
-  x.fillStyle='#ffdfc4';x.beginPath();x.arc(cx2,cy2-7.5,3.6,0,TAU);x.fill();}
+ for(let i=0;i<24;i++){const u=(i/24+t*.014*(i%2?1:-1)+1)%1; // citizens, readable size
+  const onMain=i<16,cx2=onMain?-192+382*u:-118+238*u,
+        cy2=(onMain?30-48*u:84-172*u)+Math.sin(u*9+i)*6+(i%3-1)*7,
+        bob=Math.abs(Math.sin(t*6+i*1.7))*2.2;
+  x.fillStyle='rgba(20,70,40,.30)';x.beginPath();x.ellipse(cx2,cy2+9,7,2.8,0,0,TAU);x.fill();
+  x.fillStyle=['#e63946','#ffd166','#4361ee','#ef476f','#06a77d'][i%5];
+  round(cx2-5.5,cy2-6-bob,11,15,5);x.fill();                 // coat
+  x.fillStyle='#ffdfc4';x.beginPath();x.arc(cx2,cy2-11-bob,5,0,TAU);x.fill(); // head
+  x.fillStyle=['#e63946','#173a5e','#f4a261'][i%3];
+  x.beginPath();x.arc(cx2,cy2-13-bob,5.2,Math.PI,TAU);x.fill();} // cap
  for(let i=0;i<9;i++){const tx2=-195+i*46,ty2=104-Math.abs(i-4)*9;
   x.fillStyle='#2e9e5b';x.beginPath();x.arc(tx2,ty2,11,0,TAU);x.fill();
   x.fillStyle='#57cc7f';x.beginPath();x.arc(tx2-3,ty2-4,6,0,TAU);x.fill();}
@@ -308,8 +364,8 @@ function drawTurtle(){const px=sx(T.x),py=sy(T.y);
    x.fillStyle='rgba(255,190,60,.22)';x.beginPath();x.arc(lx,ly,12,0,TAU);x.fill();
    x.fillStyle='#ffd166';x.beginPath();x.arc(lx,ly,5,0,TAU);x.fill();}});}
  x.restore();
- // district labels (screen-space, readable) — shots keep at most two, poster-clean
- const shotLabels={cover:['Shell Market','Lighthouse'],port:[],storm:[],win:[]}; // port: cargo scene is the label
+ // district labels (screen-space, readable) — shots keep at most two
+ const shotLabels={cover:['Old Town'],port:[],storm:[],win:[]};
  DISTRICTS.forEach((d,i)=>{if(i>=S.built)return;
   if(SHOT&&shotLabels[SHOT]&&!shotLabels[SHOT].includes(d.name))return;
   const ca=Math.cos(T.a),sa=Math.sin(T.a);
@@ -327,48 +383,69 @@ function drawCourse(){if(SHOT==='win')return; // celebration frame: no red route
  if(target){x.font='30px system-ui';x.textAlign='center';x.fillText('⚑',sx(target.x),sy(target.y));}}
 function panel(px,py,w,h){x.fillStyle='rgba(255,252,240,.94)';round(px,py,w,h,16);x.fill();
  x.strokeStyle='rgba(18,60,90,.35)';x.lineWidth=2;x.stroke();}
-function drawHUD(){const q=QUESTS[S.quest%QUESTS.length];
- panel(16,14,600,118);
+function drawHUD(){const q=QUESTS[S.quest%QUESTS.length],goal=S.cargo?q.to:q.from;
+ const goalD=Math.max(0,Math.round((dist(T,goal)-160)/10));
+ // quest card (top-left): small title, live cargo job, coins/districts/crew
+ panel(14,12,462,106);
  x.fillStyle='#0b3d5c';x.textAlign='left';x.textBaseline='alphabetic';
- x.font='900 30px system-ui,sans-serif';x.fillText('🐢 TORTUGA — the walking city',34,56);
- x.font='bold 19px system-ui,sans-serif';x.fillStyle='#14506e';
- x.fillText(S.cargo?`🎁 Carry ${q.good} → ${q.to.name}  (+${q.pay} coins)`:`📦 Load ${q.good} at ${q.from.name}`,34,88);
- x.font='16px system-ui,sans-serif';x.fillStyle='#3c6076';
- x.fillText(`🪙 ${S.coins} coins · 🏙️ districts ${S.built}/6 · ✅ deliveries ${S.done} · crew ${CREW.length}`,34,114);
- // controls strip
- panel(16,H-58,800,44);x.fillStyle='#14506e';x.font='bold 15.5px system-ui,sans-serif';
- x.fillText('WASD steer the turtle · click = course · E dock · B build · Space anchor · M map · H help',32,H-30);
+ x.font='900 27px system-ui,sans-serif';x.fillText('🐢 TORTUGA · walking city',30,50);
+ x.font='900 18px system-ui,sans-serif';x.fillStyle='#c81e2b';
+ x.fillText(S.cargo?`🎁 ${q.good} → ${q.to.name}  +${q.pay} · ${goalD}m`:`📦 Load ${q.good} at ${q.from.name} · ${goalD}m`,30,80);
+ x.font='bold 16.5px system-ui,sans-serif';x.fillStyle='#14506e';
+ x.fillText(`🪙 ${S.coins} coins · 🏙️ districts ${S.built}/${DISTRICTS.length} · ✅ ${S.done} · crew ${CREW.length}`,30,104);
+ DISTRICTS.forEach((d,i)=>{x.fillStyle=i<S.built?d.c:'rgba(20,80,110,.25)';
+  x.beginPath();x.arc(404+i*11.5,100,5,0,TAU);x.fill();}); // district pips
+ // controls strip (bottom-left, slim)
+ panel(14,H-50,566,38);x.fillStyle='#14506e';x.font='bold 15px system-ui,sans-serif';
+ x.fillText('WASD steer · E dock · B build · M chart · click = course',28,H-26);
  const{i,d}=nearestPort();
- if(d<430){label(`⚓ Press E — dock at ${PORTS[i].name}`,W/2,H-96,21,'#fff','rgba(230,57,70,.94)');}
- if(S.msgT>0)label(S.msg,W/2,158,18);
- // minimap
- const mw=228,mh=160,mx=W-mw-16,my=14;panel(mx-6,my-6,mw+12,mh+12);
+ if(d<430&&!SHOT){label(`⚓ Press E — dock at ${PORTS[i].name}`,W/2,H-82,21,'#fff','rgba(230,57,70,.94)');}
+ if(S.msgT>0)label(S.msg,W/2,150,18);
+ // sea chart (top-right): all 12 ports, 3 storms, red course, you
+ const mw=300,mh=204,mx=W-mw-14,my=12;panel(mx-6,my-6,mw+12,mh+12);
  x.fillStyle='#0e93c4';round(mx,my,mw,mh,10);x.fill();
- PORTS.forEach(p=>{x.fillStyle=p.c;x.beginPath();x.arc(mx+p.x/WORLD.w*mw,my+p.y/WORLD.h*mh,4.6,0,TAU);x.fill();});
- STORMS.forEach(s=>{x.fillStyle='rgba(40,55,90,.65)';x.beginPath();x.arc(mx+s.x/WORLD.w*mw,my+s.y/WORLD.h*mh,s.r/WORLD.w*mw,0,TAU);x.fill();});
- const q2=QUESTS[S.quest%QUESTS.length],goal=S.cargo?q2.to:q2.from;
- x.strokeStyle='#e63946';x.lineWidth=2.4;x.setLineDash([5,4]);x.beginPath();
+ x.save();round(mx,my,mw,mh,10);x.clip();
+ STORMS.forEach(s=>{x.fillStyle='rgba(40,55,90,.6)';x.beginPath();x.arc(mx+s.x/WORLD.w*mw,my+s.y/WORLD.h*mh,s.r/WORLD.w*mw,0,TAU);x.fill();});
+ x.strokeStyle='#ff2e3f';x.lineWidth=3;x.setLineDash([6,4]);x.beginPath();
  x.moveTo(mx+T.x/WORLD.w*mw,my+T.y/WORLD.h*mh);x.lineTo(mx+goal.x/WORLD.w*mw,my+goal.y/WORLD.h*mh);x.stroke();x.setLineDash([]);
- x.font='17px system-ui';x.textAlign='center';x.fillText('🐢',mx+T.x/WORLD.w*mw,my+T.y/WORLD.h*mh+6);
- x.fillStyle='#0b3d5c';x.font='bold 13px system-ui';x.fillText('OPEN SEA CHART — M',mx+mw/2,my+mh-6);
+ PORTS.forEach(p=>{x.fillStyle=p.c;x.beginPath();x.arc(mx+p.x/WORLD.w*mw,my+p.y/WORLD.h*mh,5.6,0,TAU);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=1.8;x.stroke();});
+ x.font='19px system-ui';x.textAlign='center';
+ x.fillText('⭐',mx+goal.x/WORLD.w*mw,my+goal.y/WORLD.h*mh-9);
+ x.fillText('🐢',mx+T.x/WORLD.w*mw,my+T.y/WORLD.h*mh+7);
+ x.restore();
+ x.fillStyle='rgba(6,42,66,.9)';round(mx,my+mh-26,mw,26,8);x.fill();
+ x.fillStyle='#fff';x.font='900 14.5px system-ui';x.textAlign='center';
+ x.fillText(`OPEN SEA · ${PORTS.length} PORTS · ${STORMS.length} STORMS · M`,mx+mw/2,my+mh-8);
 }
-function drawMap(){x.fillStyle='rgba(6,42,66,.72)';x.fillRect(0,0,W,H);
- panel(90,52,W-180,H-104);
- x.fillStyle='#0b3d5c';x.textAlign='center';x.font='900 36px system-ui';
- x.fillText('🗺️ The Open Sea — 12 ports, 3 storms, 1 walking city',W/2,104);
- const mx=150,my=126,mw=W-300,mh=H-240;
+function drawMap(){x.fillStyle='rgba(6,42,66,.78)';x.fillRect(0,0,W,H);
+ panel(64,36,W-128,H-72);
+ x.fillStyle='#0b3d5c';x.textAlign='center';x.font='900 34px system-ui';
+ x.fillText(`🗺️ The Open Sea — ${PORTS.length} ports · ${STORMS.length} storms · 1 walking city`,W/2,84);
+ const mx=118,my=104,mw=W-236,mh=H-238;
  x.fillStyle='#17a8d4';round(mx,my,mw,mh,18);x.fill();
+ x.save();round(mx,my,mw,mh,18);x.clip();
+ x.strokeStyle='rgba(255,255,255,.20)';x.lineWidth=2;
+ for(let i=1;i<8;i++){x.beginPath();x.moveTo(mx+mw*i/8,my);x.lineTo(mx+mw*i/8,my+mh);x.stroke();}
+ for(let i=1;i<5;i++){x.beginPath();x.moveTo(mx,my+mh*i/5);x.lineTo(mx+mw,my+mh*i/5);x.stroke();}
  STORMS.forEach(s=>{x.fillStyle='rgba(40,55,90,.55)';x.beginPath();x.arc(mx+s.x/WORLD.w*mw,my+s.y/WORLD.h*mh,s.r/WORLD.w*mw,0,TAU);x.fill();
-  x.font='26px system-ui';x.fillText('⛈️',mx+s.x/WORLD.w*mw,my+s.y/WORLD.h*mh+9);});
+  x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2.4;x.setLineDash([7,6]);x.stroke();x.setLineDash([]);
+  x.font='30px system-ui';x.textAlign='center';x.fillText('⛈️',mx+s.x/WORLD.w*mw,my+s.y/WORLD.h*mh+10);});
  const q=QUESTS[S.quest%QUESTS.length],goal=S.cargo?q.to:q.from;
- x.strokeStyle='#e63946';x.lineWidth=4;x.setLineDash([12,10]);x.beginPath();
+ x.strokeStyle='#e63946';x.lineWidth=4.4;x.setLineDash([13,10]);x.beginPath();
  x.moveTo(mx+T.x/WORLD.w*mw,my+T.y/WORLD.h*mh);x.lineTo(mx+goal.x/WORLD.w*mw,my+goal.y/WORLD.h*mh);x.stroke();x.setLineDash([]);
+ x.restore();
  PORTS.forEach((p,i)=>{const px=mx+p.x/WORLD.w*mw,py=my+p.y/WORLD.h*mh;
-  x.fillStyle=p.c;x.beginPath();x.arc(px,py,10,0,TAU);x.fill();x.strokeStyle='#fff';x.lineWidth=2.6;x.stroke();
-  label(`${p.face} ${p.name}${S.visited[i]?' ✓':''}`,px,py-14,14.5);});
- x.font='34px system-ui';x.fillText('🐢',mx+T.x/WORLD.w*mw,my+T.y/WORLD.h*mh+12);
- x.fillStyle='#14506e';x.font='bold 18px system-ui';
- x.fillText(S.cargo?`🎁 ${q.good} aboard → ${q.to.name}`:`📦 Next cargo: ${q.good} at ${q.from.name} → ${q.to.name}`,W/2,H-78);}
+  x.fillStyle=p.c;x.beginPath();x.arc(px,py,11,0,TAU);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+  label(`${p.face} ${p.name}${S.visited[i]?' ✓':''}`,px,py-15,16);});
+ const tx4=mx+T.x/WORLD.w*mw,ty4=my+T.y/WORLD.h*mh;
+ x.font='38px system-ui';x.textAlign='center';x.fillText('🐢',tx4,ty4+13);
+ label('⭐ YOU · TORTUGA',tx4,ty4+60,16,'#fff','rgba(200,30,45,.95)');
+ x.font='30px system-ui';x.fillText('⭐',mx+goal.x/WORLD.w*mw+104,my+goal.y/WORLD.h*mh-26);
+ x.fillStyle='#0b3d5c';x.font='900 20px system-ui';x.textAlign='center';
+ x.fillText(S.cargo?`🎁 ${q.good} aboard → ${q.to.name}  (+${q.pay} coins)`:`📦 Next cargo: ${q.good} at ${q.from.name} → ${q.to.name}`,W/2,H-104);
+ x.font='bold 17px system-ui';x.fillStyle='#14506e';
+ x.fillText('red dashed = cargo course · ⭐ goal port · ⛈️ storm (slow water) · ✓ visited · M closes',W/2,H-72);}
 function drawHelp(){x.fillStyle='rgba(6,42,66,.72)';x.fillRect(0,0,W,H);panel(290,120,700,470);
  x.fillStyle='#0b3d5c';x.textAlign='left';x.font='900 32px system-ui';
  x.fillText('🐢 How to steer a city',340,180);
@@ -453,25 +530,32 @@ function glassJars(cx,bottom,n){x.fillStyle='rgba(127,231,242,.30)';
  [[-n*17,-58],[n*17,-66],[0,-78]].forEach(s=>{const px2=cx+s[0],py2=bottom+s[1];
   x.beginPath();x.moveTo(px2-8,py2);x.lineTo(px2+8,py2);
   x.moveTo(px2,py2-8);x.lineTo(px2,py2+8);x.stroke();});}
-function drawPortCargoScene(){ // screenshot 2: cargo is physical, crew are loading it
- x.strokeStyle='#5b4a2f';x.lineCap='round'; // dock crane + pulley rope, clear of the port label
- x.lineWidth=13;x.beginPath();x.moveTo(1098,354);x.lineTo(1098,252);
- x.lineTo(812,208);x.stroke();
- x.lineWidth=5;x.beginPath();x.moveTo(1098,252);x.lineTo(1018,344);x.stroke();
- x.strokeStyle='#3a2a1a';x.lineWidth=4.4;
- x.beginPath();x.moveTo(812,208);x.lineTo(812,292);x.stroke();
- x.beginPath();x.moveTo(812,292);x.lineTo(762,322);x.moveTo(812,292);x.lineTo(862,322);x.stroke();
- crateBox(812,404,118,82,'TIDE GLASS');glassJars(812,322,3); // hanging crate
- crewFigure(1038,358,128,'#4361ee','sailor','carry'); // dock hand hauling the rope
- x.strokeStyle='#3a2a1a';x.lineWidth=4;
- x.beginPath();x.moveTo(1098,258);x.lineTo(1038,358-148*128/150);x.stroke();
- x.fillStyle='rgba(4,60,90,.30)';x.beginPath(); // stack shadow on the shell
- x.ellipse(392,594,168,24,0,0,TAU);x.fill();
- crateBox(325,590,118,80,'');crateBox(448,590,118,80,''); // big stack, foreground
- crateBox(386,512,118,78,'TIDE GLASS');glassJars(386,434,4);
- crewFigure(612,602,158,'#e63946','sailor','carry'); // carrier, crate overhead
- crateBox(612,430,104,70,'');glassJars(612,360,3);
- crewFigure(716,600,142,'#7b5ea7','bandana','wave');} // guide signalling the crane
+function drawPortCargoScene(){ // screenshot 2: physical cargo, human-scale crew
+ // dock bridge from shell edge to the port — everyone stands on something
+ x.fillStyle='rgba(4,60,90,.28)';x.beginPath();x.ellipse(915,580,225,18,0,0,TAU);x.fill();
+ x.fillStyle='#9a6a3f';round(700,548,432,20,7);x.fill();
+ x.strokeStyle='#5b3413';x.lineWidth=3.4;x.stroke();
+ x.lineWidth=2.4;x.beginPath();
+ for(let i=1;i<9;i++){x.moveTo(700+i*48,550);x.lineTo(700+i*48,566);}x.stroke();
+ for(let i=0;i<5;i++)x.fillRect(724+i*96,566,9,30); // dock piles into the water
+ // crane on the port dock, jib reaching over the shell edge
+ x.strokeStyle='#5b4a2f';x.lineCap='round';x.lineWidth=12;
+ x.beginPath();x.moveTo(1058,552);x.lineTo(1058,402);x.lineTo(856,366);x.stroke();
+ x.lineWidth=5;x.beginPath();x.moveTo(1058,402);x.lineTo(990,548);x.stroke();
+ x.strokeStyle='#3a2a1a';x.lineWidth=4.2;
+ x.beginPath();x.moveTo(856,366);x.lineTo(856,438);x.stroke();
+ x.beginPath();x.moveTo(856,438);x.lineTo(812,464);x.moveTo(856,438);x.lineTo(900,464);x.stroke();
+ crateBox(856,536,104,72,'TIDE GLASS');glassJars(856,464,3); // hanging crate
+ crewFigure(1006,552,96,'#4361ee','sailor','pull'); // dockhand hauling the rope
+ x.strokeStyle='#3a2a1a';x.lineWidth=3.6;
+ x.beginPath();x.moveTo(1058,408);x.lineTo(962,468);x.stroke();
+ // cargo stack already aboard, on the shell
+ x.fillStyle='rgba(20,70,40,.30)';x.beginPath();x.ellipse(428,554,130,17,0,0,TAU);x.fill();
+ crateBox(374,550,104,68,'');crateBox(482,550,104,68,'');
+ crateBox(428,484,104,64,'TIDE GLASS');glassJars(428,420,4);
+ crewFigure(600,542,98,'#fb8500','bandana','carry'); // carrier, crate overhead
+ crateBox(600,428,92,62,'');glassJars(600,366,3);
+ crewFigure(742,552,94,'#7b5ea7','bandana','wave');} // guide signalling the crane
 function drawWinCelebration(){ // screenshot 4: Mayor Shellby + crew cheer, visibly
  for(let i=0;i<72;i++){const px2=24+((i*173)%1232),py2=206+((i*97)%320);
   x.save();x.translate(px2,py2);x.rotate(i*1.7);
@@ -501,24 +585,26 @@ function drawWinCelebration(){ // screenshot 4: Mayor Shellby + crew cheer, visi
  x.textAlign='center';x.textBaseline='middle';
  x.fillText('★ MAYOR SHELLBY ★',640,599);}
 function drawShotOverlay(){const q=QUESTS[S.quest%QUESTS.length];
- if(SHOT==='cover'){ // poster: huge title, whole goal, headline numbers (moved here from the map)
-  bigText('TORTUGA',44,112,104,'#ffffff','left');
-  bigText('THE WALKING CITY',48,162,40,'#ffe45e','left');
-  pill(`🎁 Carry ${q.good} → ${q.to.name}  +${q.pay} coins`,W/2,H-112,32,'rgba(230,57,70,.95)');
-  pill(`12 PORTS · 6 DISTRICTS · 3 STORMS · 18 CREW`,W/2,H-48,30,'rgba(6,42,66,.92)');}
- else if(SHOT==='port'){ // close-up dock: physical cargo + crew first, banner small
-  drawPortCargoScene();
-  pill(`📦 ${q.good.toUpperCase()} LOADED!`,W/2,54,36,'rgba(6,42,66,.94)');
-  pill(`🪙 ${S.coins} coins   →   +${q.pay} at ${q.to.name}`,W/2,H-40,34,'rgba(230,57,70,.95)');}
- else if(SHOT==='storm'){ // danger label high + clear of the sub-banner and the city
-  pill(`⚠️ STORM!`,W/2,56,56,'rgba(200,30,45,.96)');
-  pill(`slow water — lamps lit, hold on!`,W/2,124,26,'rgba(6,42,66,.9)');
-  pill(`🎁 Carry ${q.good} → ${q.to.name}  +${q.pay} coins`,W/2,H-38,28,'rgba(6,42,66,.92)');}
+ // Shots show the real HUD (quest card + chart); overlay adds only the one
+ // beat label for the state, small and clear of the city. No poster text.
+ if(SHOT==='cover'){ /* pure gameplay: city + goal port + route + chart */ }
+ else if(SHOT==='port'){drawPortCargoScene();
+  pill(`📦 ${q.good.toUpperCase()} LOADED!`,690,54,30,'rgba(6,42,66,.94)');}
+ else if(SHOT==='storm'){
+  pill(`⚠️ STORM — SLOW WATER`,700,54,32,'rgba(200,30,45,.96)');
+  pill(`lamps lit, hold on!`,700,112,22,'rgba(6,42,66,.9)');}
  else if(SHOT==='win'){ // victory / city-progress beat, crew cheering in person
-  bigText('CITY COMPLETE!',W/2,100,84,'#ffffff');
-  pill(`🏙️ 6/6 DISTRICTS · 🪙 ${S.coins} COINS · ✅ ${S.done} DELIVERIES`,W/2,160,33,'rgba(230,57,70,.95)');
+  bigText('CITY COMPLETE!',W/2,196,64,'#ffffff');
   drawWinCelebration();
-  pill(`🎉 ${CREW[4]} & all 18 crew cheer from the shell!`,W/2,H-40,31,'rgba(6,42,66,.92)');}}
+  pill(`🎉 ${CREW[4]} & all ${CREW.length} crew cheer from the shell!`,W/2,H-40,28,'rgba(6,42,66,.92)');}}
+function drawHarbourmaster(){ // YOU: big labelled player on the front deck,
+ // drawn last (screen-space) so cargo/HUD never covers the name label
+ const ca=Math.cos(T.a),sa=Math.sin(T.a),lx=148,ly=82;
+ const wx=T.x+lx*ca-ly*sa,wy=T.y+lx*sa+ly*ca;
+ const hx=W/2+(sx(wx)-W/2)*VS,hy=H/2+(sy(wy)-H/2)*VS;
+ x.fillStyle='rgba(4,60,90,.30)';x.beginPath();x.ellipse(hx,hy+4,32*VS,9*VS,0,0,TAU);x.fill();
+ crewFigure(hx,hy,100*VS,'#e63946','sailor','wave');
+ label('⭐ YOU · HARBOURMASTER',hx,hy-104*VS,Math.round(17*VS),'#fff','rgba(200,30,45,.95)');}
 function draw(){x.save();x.translate(W/2,H/2);x.scale(VS,VS);x.translate(-W/2,-H/2);drawOcean();
  splashes.forEach(s=>{x.strokeStyle=`rgba(255,255,255,${s.life*.7})`;x.lineWidth=3;
   x.beginPath();x.ellipse(sx(s.x),sy(s.y),s.r,s.r*.42,0,0,TAU);x.stroke();});
@@ -528,8 +614,8 @@ function draw(){x.save();x.translate(W/2,H/2);x.scale(VS,VS);x.translate(-W/2,-H
  confetti.forEach(c=>{x.fillStyle=c.c;x.fillRect(sx(c.x),sy(c.y),7,5);});
  if(dayT>.86||dayT<.06){x.fillStyle='rgba(10,20,60,.28)';x.fillRect(0,0,W,H);}
  x.restore();
- if(['cover','port','storm','win'].includes(SHOT))drawShotOverlay();else drawHUD();
- if(showMap)drawMap();if(showHelp)drawHelp();
+ if(showMap)drawMap();else{drawHUD();drawShotOverlay();drawHarbourmaster();}
+ if(showHelp)drawHelp();
 }
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;

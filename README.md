@@ -49,17 +49,18 @@ one static file, everything drawn in code).
 
 ## Screenshots
 
-Staged deterministically with `?shot=cover|port|storm|win&seed=1`
-(see `shots.json`); all four are real renders of the game's own code —
-the TORTUGA poster cover (12 ports · 6 districts · 3 storms · 18 crew)
-under sail toward Kelp Forest Dock, a close-up of the crew loading
-physical tide-glass crates at Tidepool Town — a big crate stack with
-glowing jars on the shell, a carrier with a crate overhead, a guide
-signalling, and a dock crane hoisting another crate — crossing a
-giant labelled storm with lamps lit, the city tilting on the swell
-and a sailboat tossed on the waves, and the city-complete
-celebration: Mayor Shellby and the crew cheering in person on a
-deck across the shell, confetti and balloons, all 6 districts built.
+Staged deterministically with `?shot=cover|port|storm|map&seed=1`
+(see `shots.json`); all four are real renders of the game's own code,
+with the real HUD on screen — the dense shell city (dozens of houses,
+market awnings, citizens, lamps, the labelled harbourmaster on the
+front deck, turtle head and flippers in frame) sailing the red dashed
+course to Kelp Forest Dock, quest card and 12-port sea chart visible;
+docked at Tidepool Town loading physical tide-glass crates — crane
+hoisting a crate over the shell edge, carrier and guide on the dock
+bridge at human scale; crossing a labelled storm with lamps lit, the
+city tilting on the swell and a sailboat tossed on the waves; and the
+full open-sea chart: all 12 named ports, 3 storms, the red cargo
+course, visited ticks and a legend.
 
 ## Hand in
 
